@@ -1,0 +1,170 @@
+﻿using Projekat2.Data;
+using Projekat2.Models;
+
+namespace Projekat2
+{
+    public partial class FormRezervacija : Form
+    {
+        private DatabaseHelper dbHelper;
+        private Vozilo selectedVozilo;
+        private Rezervacija? existingRezervacija;
+
+        public FormRezervacija(Vozilo vozilo, Rezervacija? rezervacija = null)
+        {
+            InitializeComponent();
+            dbHelper = new DatabaseHelper();
+            selectedVozilo = vozilo;
+            existingRezervacija = rezervacija;
+        }
+
+        private void FormRezervacija_Load(object sender, EventArgs e)
+        {
+            // Set vehicle info
+            labelVozilo.Text = $"Vozilo: {selectedVozilo}";
+            labelCena.Text = $"Cena po satu: {selectedVozilo.CenaPoSatu:C}";
+
+            // Load clients
+            UcitajKlijente();
+
+            // Set default dates
+            dateTimePickerPocetak.Value = DateTime.Now.AddHours(1);
+            dateTimePickerKraj.Value = DateTime.Now.AddDays(1);
+
+            // If editing existing reservation
+            if (existingRezervacija != null)
+            {
+                Text = "Izmeni rezervaciju";
+                dateTimePickerPocetak.Value = existingRezervacija.DatumVremePocetka;
+                dateTimePickerKraj.Value = existingRezervacija.DatumVremeKraja;
+                
+                // Select the client
+                foreach (Klijent klijent in comboBoxKlijent.Items)
+                {
+                    if (klijent.IdKlijenta == existingRezervacija.IdKlijenta)
+                    {
+                        comboBoxKlijent.SelectedItem = klijent;
+                        break;
+                    }
+                }
+            }
+
+            IzracunajUkupnuCenu();
+        }
+
+        private void UcitajKlijente()
+        {
+            var klijenti = dbHelper.GetKlijenti();
+            comboBoxKlijent.DataSource = klijenti;
+            comboBoxKlijent.DisplayMember = "ToString";
+            comboBoxKlijent.ValueMember = "IdKlijenta";
+        }
+
+        private void dateTimePickerPocetak_ValueChanged(object sender, EventArgs e)
+        {
+            // Ensure end date is after start date
+            if (dateTimePickerKraj.Value <= dateTimePickerPocetak.Value)
+            {
+                dateTimePickerKraj.Value = dateTimePickerPocetak.Value.AddHours(1);
+            }
+            IzracunajUkupnuCenu();
+        }
+
+        private void dateTimePickerKraj_ValueChanged(object sender, EventArgs e)
+        {
+            // Ensure end date is after start date
+            if (dateTimePickerKraj.Value <= dateTimePickerPocetak.Value)
+            {
+                dateTimePickerKraj.Value = dateTimePickerPocetak.Value.AddHours(1);
+            }
+            IzracunajUkupnuCenu();
+        }
+
+        private void IzracunajUkupnuCenu()
+        {
+            if (dateTimePickerKraj.Value > dateTimePickerPocetak.Value)
+            {
+                var trajanje = dateTimePickerKraj.Value - dateTimePickerPocetak.Value;
+                var sati = (decimal)trajanje.TotalHours;
+                var ukupnaCena = Math.Ceiling(sati) * selectedVozilo.CenaPoSatu;
+                labelUkupnaCena.Text = $"Ukupna cena: {ukupnaCena:C} ({Math.Ceiling(sati)} sati)";
+            }
+        }
+
+        private void buttonSacuvaj_Click(object sender, EventArgs e)
+        {
+            if (comboBoxKlijent.SelectedItem == null)
+            {
+                MessageBox.Show("Molim izaberite klijenta.", "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (dateTimePickerPocetak.Value < DateTime.Now)
+            {
+                MessageBox.Show("Po?etak rezervacije ne može biti u prošlosti.", "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (dateTimePickerKraj.Value <= dateTimePickerPocetak.Value)
+            {
+                MessageBox.Show("Kraj rezervacije mora biti nakon po?etka.", "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            var selectedKlijent = (Klijent)comboBoxKlijent.SelectedItem;
+            var trajanje = dateTimePickerKraj.Value - dateTimePickerPocetak.Value;
+            var sati = (decimal)trajanje.TotalHours;
+            var ukupnaCena = Math.Ceiling(sati) * selectedVozilo.CenaPoSatu;
+
+            var rezervacija = new Rezervacija
+            {
+                IdRezervacije = existingRezervacija?.IdRezervacije ?? 0,
+                IdVozila = selectedVozilo.IdVozila,
+                IdKlijenta = selectedKlijent.IdKlijenta,
+                DatumVremePocetka = dateTimePickerPocetak.Value,
+                DatumVremeKraja = dateTimePickerKraj.Value,
+                Cena = ukupnaCena
+            };
+
+            bool success;
+            if (existingRezervacija != null)
+            {
+                success = dbHelper.IzmeniRezervaciju(rezervacija);
+            }
+            else
+            {
+                success = dbHelper.DodajRezervaciju(rezervacija);
+            }
+
+            if (success)
+            {
+                MessageBox.Show("Rezervacija je uspešno sa?uvana!", "Uspeh", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                DialogResult = DialogResult.OK;
+                Close();
+            }
+            else
+            {
+                MessageBox.Show("Greška pri ?uvanju rezervacije.", "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void buttonOtkazi_Click(object sender, EventArgs e)
+        {
+            DialogResult = DialogResult.Cancel;
+            Close();
+        }
+
+        private void buttonNoviKlijent_Click(object sender, EventArgs e)
+        {
+            var formKlijent = new FormKlijent();
+            if (formKlijent.ShowDialog() == DialogResult.OK)
+            {
+                UcitajKlijente();
+                // Select the newly added client (should be the last one)
+                if (comboBoxKlijent.Items.Count > 0)
+                {
+                    comboBoxKlijent.SelectedIndex = comboBoxKlijent.Items.Count - 1;
+                }
+            }
+        }
+    }
+}

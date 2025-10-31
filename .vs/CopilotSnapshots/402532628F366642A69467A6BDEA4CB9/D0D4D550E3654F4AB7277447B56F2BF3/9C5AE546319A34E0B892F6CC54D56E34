@@ -1,0 +1,39 @@
+﻿using System;
+using System.IO;
+using System.Windows.Forms;
+using Projekat2;
+
+// Create a simple console application entry point for testing
+internal class ConsoleTestProgram
+{
+    [STAThread]
+    static void Main(string[] args)
+    {
+        // Allocate console
+        AllocConsole();
+        
+        Console.WriteLine("=== QUICK DATABASE TEST ===");
+        Console.WriteLine();
+        
+        try
+        {
+            // Initialize Windows Forms application to make Application.StartupPath available
+            Application.SetHighDpiMode(HighDpiMode.SystemAware);
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            
+            DatabaseTest.TestDatabaseConnection();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error during test: {ex.Message}");
+            Console.WriteLine($"Stack trace: {ex.StackTrace}");
+        }
+        
+        Console.WriteLine("\nPress Enter to exit...");
+        Console.ReadLine();
+    }
+    
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern bool AllocConsole();
+}

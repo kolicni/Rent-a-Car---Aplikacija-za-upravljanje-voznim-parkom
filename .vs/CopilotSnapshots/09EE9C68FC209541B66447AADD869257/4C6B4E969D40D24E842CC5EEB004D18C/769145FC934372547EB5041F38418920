@@ -1,0 +1,157 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Windows.Forms;
+using Projekat2.Data;
+using Projekat2.Models;
+
+namespace Projekat2
+{
+    public class DatabasePopulator
+    {
+        public static void PopulirajBazu()
+        {
+            try
+            {
+                // Prvo dodajemo kategorije ako ne postoje
+                DodajKategorije();
+                
+                // Zatim dodajemo vozila
+                DodajVozila();
+                
+                MessageBox.Show("Baza je uspešno popunjena sa autima!", "Uspeh", 
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Greška pri popunjavanju baze: {ex.Message}", "Greška", 
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private static void DodajKategorije()
+        {
+            var postojeceKategorije = Baza.UcitajKategorije();
+            
+            var kategorije = new List<Kategorija>
+            {
+                new Kategorija { Naziv = "Gradski", Opis = "Mali ekonomični automobili za gradsku vožnju" },
+                new Kategorija { Naziv = "Kompakt", Opis = "Srednji automobili podesni za sve prilike" },
+                new Kategorija { Naziv = "Sedan", Opis = "Udobni automobili sa velikim gepekom" },
+                new Kategorija { Naziv = "SUV", Opis = "Velika vozila sa pogonom na sva 4 točka" },
+                new Kategorija { Naziv = "Luksuzni", Opis = "Premium automobili sa vrhunskim komforom" },
+                new Kategorija { Naziv = "Sportski", Opis = "Brza vozila za ljubitelje adrenalina" }
+            };
+
+            foreach (var kat in kategorije)
+            {
+                // Proveravamo da li kategorija već postoji
+                bool postoji = postojeceKategorije.Exists(k => k.Naziv.Equals(kat.Naziv, StringComparison.OrdinalIgnoreCase));
+                if (!postoji)
+                {
+                    Baza.DodajKategoriju(kat);
+                }
+            }
+        }
+
+        private static void DodajVozila()
+        {
+            var kategorije = Baza.UcitajKategorije();
+            var postojecaVozila = Baza.UcitajVozila();
+
+            var vozila = new List<Vozilo>();
+
+            // Gradski automobili
+            var gradskiKat = kategorije.Find(k => k.Naziv == "Gradski");
+            if (gradskiKat != null)
+            {
+                vozila.AddRange(new[]
+                {
+                    new Vozilo { IdKategorije = gradskiKat.IdKategorije, Naziv = "Peugeot 208", Marka = "Peugeot", Model = "208", GodinaProizvodnje = 2022, CenaPoSatu = 800 },
+                    new Vozilo { IdKategorije = gradskiKat.IdKategorije, Naziv = "Renault Clio", Marka = "Renault", Model = "Clio", GodinaProizvodnje = 2021, CenaPoSatu = 750 },
+                    new Vozilo { IdKategorije = gradskiKat.IdKategorije, Naziv = "Fiat Punto", Marka = "Fiat", Model = "Punto", GodinaProizvodnje = 2020, CenaPoSatu = 700 },
+                    new Vozilo { IdKategorije = gradskiKat.IdKategorije, Naziv = "Volkswagen Polo", Marka = "Volkswagen", Model = "Polo", GodinaProizvodnje = 2023, CenaPoSatu = 900 }
+                });
+            }
+
+            // Kompakt automobili
+            var kompaktKat = kategorije.Find(k => k.Naziv == "Kompakt");
+            if (kompaktKat != null)
+            {
+                vozila.AddRange(new[]
+                {
+                    new Vozilo { IdKategorije = kompaktKat.IdKategorije, Naziv = "Volkswagen Golf", Marka = "Volkswagen", Model = "Golf", GodinaProizvodnje = 2022, CenaPoSatu = 1200 },
+                    new Vozilo { IdKategorije = kompaktKat.IdKategorije, Naziv = "Ford Focus", Marka = "Ford", Model = "Focus", GodinaProizvodnje = 2021, CenaPoSatu = 1100 },
+                    new Vozilo { IdKategorije = kompaktKat.IdKategorije, Naziv = "Opel Astra", Marka = "Opel", Model = "Astra", GodinaProizvodnje = 2022, CenaPoSatu = 1150 },
+                    new Vozilo { IdKategorije = kompaktKat.IdKategorije, Naziv = "Toyota Corolla", Marka = "Toyota", Model = "Corolla", GodinaProizvodnje = 2023, CenaPoSatu = 1300 }
+                });
+            }
+
+            // Sedan automobili
+            var sedanKat = kategorije.Find(k => k.Naziv == "Sedan");
+            if (sedanKat != null)
+            {
+                vozila.AddRange(new[]
+                {
+                    new Vozilo { IdKategorije = sedanKat.IdKategorije, Naziv = "Škoda Octavia", Marka = "Škoda", Model = "Octavia", GodinaProizvodnje = 2022, CenaPoSatu = 1400 },
+                    new Vozilo { IdKategorije = sedanKat.IdKategorije, Naziv = "Volkswagen Passat", Marka = "Volkswagen", Model = "Passat", GodinaProizvodnje = 2021, CenaPoSatu = 1600 },
+                    new Vozilo { IdKategorije = sedanKat.IdKategorije, Naziv = "Ford Mondeo", Marka = "Ford", Model = "Mondeo", GodinaProizvodnje = 2020, CenaPoSatu = 1500 },
+                    new Vozilo { IdKategorije = sedanKat.IdKategorije, Naziv = "Toyota Camry", Marka = "Toyota", Model = "Camry", GodinaProizvodnje = 2023, CenaPoSatu = 1800 }
+                });
+            }
+
+            // SUV automobili
+            var suvKat = kategorije.Find(k => k.Naziv == "SUV");
+            if (suvKat != null)
+            {
+                vozila.AddRange(new[]
+                {
+                    new Vozilo { IdKategorije = suvKat.IdKategorije, Naziv = "Nissan Qashqai", Marka = "Nissan", Model = "Qashqai", GodinaProizvodnje = 2022, CenaPoSatu = 2000 },
+                    new Vozilo { IdKategorije = suvKat.IdKategorije, Naziv = "Toyota RAV4", Marka = "Toyota", Model = "RAV4", GodinaProizvodnje = 2023, CenaPoSatu = 2200 },
+                    new Vozilo { IdKategorije = suvKat.IdKategorije, Naziv = "Hyundai Tucson", Marka = "Hyundai", Model = "Tucson", GodinaProizvodnje = 2022, CenaPoSatu = 2100 },
+                    new Vozilo { IdKategorije = suvKat.IdKategorije, Naziv = "Volkswagen Tiguan", Marka = "Volkswagen", Model = "Tiguan", GodinaProizvodnje = 2021, CenaPoSatu = 2300 }
+                });
+            }
+
+            // Luksuzni automobili
+            var luksuzniKat = kategorije.Find(k => k.Naziv == "Luksuzni");
+            if (luksuzniKat != null)
+            {
+                vozila.AddRange(new[]
+                {
+                    new Vozilo { IdKategorije = luksuzniKat.IdKategorije, Naziv = "BMW Serija 5", Marka = "BMW", Model = "Serija 5", GodinaProizvodnje = 2023, CenaPoSatu = 3500 },
+                    new Vozilo { IdKategorije = luksuzniKat.IdKategorije, Naziv = "Mercedes-Benz E-klasa", Marka = "Mercedes-Benz", Model = "E-klasa", GodinaProizvodnje = 2022, CenaPoSatu = 3800 },
+                    new Vozilo { IdKategorije = luksuzniKat.IdKategorije, Naziv = "Audi A6", Marka = "Audi", Model = "A6", GodinaProizvodnje = 2023, CenaPoSatu = 3600 },
+                    new Vozilo { IdKategorije = luksuzniKat.IdKategorije, Naziv = "Lexus ES", Marka = "Lexus", Model = "ES", GodinaProizvodnje = 2022, CenaPoSatu = 4000 }
+                });
+            }
+
+            // Sportski automobili
+            var sportskiKat = kategorije.Find(k => k.Naziv == "Sportski");
+            if (sportskiKat != null)
+            {
+                vozila.AddRange(new[]
+                {
+                    new Vozilo { IdKategorije = sportskiKat.IdKategorije, Naziv = "BMW M3", Marka = "BMW", Model = "M3", GodinaProizvodnje = 2023, CenaPoSatu = 5000 },
+                    new Vozilo { IdKategorije = sportskiKat.IdKategorije, Naziv = "Mercedes-AMG C63", Marka = "Mercedes-AMG", Model = "C63", GodinaProizvodnje = 2022, CenaPoSatu = 5500 },
+                    new Vozilo { IdKategorije = sportskiKat.IdKategorije, Naziv = "Audi RS4", Marka = "Audi", Model = "RS4", GodinaProizvodnje = 2023, CenaPoSatu = 5200 },
+                    new Vozilo { IdKategorije = sportskiKat.IdKategorije, Naziv = "Porsche 911", Marka = "Porsche", Model = "911", GodinaProizvodnje = 2024, CenaPoSatu = 8000 }
+                });
+            }
+
+            // Dodajemo vozila u bazu
+            foreach (var vozilo in vozila)
+            {
+                // Proveravamo da li vozilo već postoji (po marki i modelu)
+                bool postoji = postojecaVozila.Exists(v => 
+                    v.Marka.Equals(vozilo.Marka, StringComparison.OrdinalIgnoreCase) && 
+                    v.Model.Equals(vozilo.Model, StringComparison.OrdinalIgnoreCase) &&
+                    v.GodinaProizvodnje == vozilo.GodinaProizvodnje);
+                
+                if (!postoji)
+                {
+                    Baza.DodajVozilo(vozilo);
+                }
+            }
+        }
+    }
+}

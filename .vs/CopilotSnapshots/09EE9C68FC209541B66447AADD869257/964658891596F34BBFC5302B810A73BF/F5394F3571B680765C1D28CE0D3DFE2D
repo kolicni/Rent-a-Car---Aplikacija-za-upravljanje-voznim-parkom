@@ -1,0 +1,69 @@
+﻿using System;
+using Projekat2.Data;
+
+namespace Projekat2
+{
+    /// <summary>
+    /// Standalone program za popunjavanje RentACarDB.accdb baze sa test podacima
+    /// Pokrenite ovo da biste dodali uzorke podataka u bazu
+    /// </summary>
+    public class PopuniTestPodatkeProgram
+    {
+        public static void Main(string[] args)
+        {
+            Console.WriteLine("=======================================================");
+            Console.WriteLine("    RENT-A-CAR BAZA - POPUNJAVANJE TEST PODACIMA");
+            Console.WriteLine("=======================================================");
+            Console.WriteLine();
+
+            try
+            {
+                // Test konekcije
+                Console.WriteLine("Testiram konekciju sa RentACarDB.accdb...");
+                var testKategorije = Baza.UcitajKategorije();
+                Console.WriteLine($"✓ Konekcija uspešna! Trenutno ima {testKategorije.Count} kategorija u bazi.");
+                Console.WriteLine();
+
+                // Popuni test podatke
+                TestDataPopulator.PopuniTestPodatke();
+
+                Console.WriteLine();
+                Console.WriteLine("=======================================================");
+                Console.WriteLine("              TEST PODACI USPEŠNO DODANI!");
+                Console.WriteLine("=======================================================");
+                Console.WriteLine();
+                Console.WriteLine("Sada možete pokrenuti glavnu aplikaciju i videti:");
+                Console.WriteLine("• Različite kategorije vozila");
+                Console.WriteLine("• Vozila sa realnim cenama");
+                Console.WriteLine("• Klijente sa srpskim imenima i adresama");
+                Console.WriteLine("• Rezervacije (prošle i buduće)");
+                Console.WriteLine();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine();
+                Console.WriteLine("=======================================================");
+                Console.WriteLine("                        GREŠKA!");
+                Console.WriteLine("=======================================================");
+                Console.WriteLine();
+                Console.WriteLine($"Poruka greške: {ex.Message}");
+                Console.WriteLine();
+                Console.WriteLine("MOGUĆI UZROCI:");
+                Console.WriteLine("1. RentACarDB.accdb datoteka nije dostupna");
+                Console.WriteLine("2. Microsoft Access Database Engine nije instaliran");
+                Console.WriteLine("   Download: https://www.microsoft.com/en-us/download/details.aspx?id=54920");
+                Console.WriteLine("3. Aplikacija nema prava za pisanje u bazu");
+                Console.WriteLine("4. Baza je otvorena u drugom programu (zatvorite Access ako je otvoren)");
+                Console.WriteLine();
+                Console.WriteLine("REŠENJE:");
+                Console.WriteLine("• Proverite da li RentACarDB.accdb postoji u projektnom folderu");
+                Console.WriteLine("• Instalirajte Microsoft Access Database Engine 2016");
+                Console.WriteLine("• Zatvorite bazu u Access-u ako je otvorena");
+                Console.WriteLine();
+            }
+
+            Console.WriteLine("Pritisnite bilo koji taster za zatvaranje...");
+            Console.ReadKey();
+        }
+    }
+}

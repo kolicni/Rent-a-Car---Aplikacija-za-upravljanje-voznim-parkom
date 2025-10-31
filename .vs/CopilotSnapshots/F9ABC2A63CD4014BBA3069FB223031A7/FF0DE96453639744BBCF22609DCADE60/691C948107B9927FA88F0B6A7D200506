@@ -1,0 +1,95 @@
+﻿using Projekat2.Data;
+using Projekat2.Models;
+
+namespace Projekat2
+{
+    public partial class FormKlijent : Form
+    {
+        public FormKlijent()
+        {
+            InitializeComponent();
+        }
+
+        private void FormKlijent_Load(object sender, EventArgs e)
+        {
+            // Set default driving category
+            comboBoxVozackaKategorija.SelectedIndex = 1; // B category
+        }
+
+        private void buttonSacuvaj_Click(object sender, EventArgs e)
+        {
+            // Validate input
+            if (string.IsNullOrWhiteSpace(textBoxIme.Text))
+            {
+                MessageBox.Show("Molim unesite ime klijenta.", "Validacija", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                textBoxIme.Focus();
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(textBoxPrezime.Text))
+            {
+                MessageBox.Show("Molim unesite prezime klijenta.", "Validacija", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                textBoxPrezime.Focus();
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(textBoxTelefon.Text))
+            {
+                MessageBox.Show("Molim unesite telefon klijenta.", "Validacija", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                textBoxTelefon.Focus();
+                return;
+            }
+
+            if (comboBoxVozackaKategorija.SelectedItem == null)
+            {
+                MessageBox.Show("Molim izaberite vozačku kategoriju.", "Validacija", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            // Create new client
+            var klijent = new Klijent
+            {
+                Ime = textBoxIme.Text.Trim(),
+                Prezime = textBoxPrezime.Text.Trim(),
+                Adresa = textBoxAdresa.Text.Trim(),
+                Telefon = textBoxTelefon.Text.Trim(),
+                VozackaKategorija = comboBoxVozackaKategorija.SelectedItem.ToString() ?? ""
+            };
+
+            // Add DodajKlijenta method to Baza class - for now just create a simple add
+            try
+            {
+                using (System.Data.OleDb.OleDbConnection con = new System.Data.OleDb.OleDbConnection($@"Provider=Microsoft.ACE.OLEDB.12.0;Data Source={System.IO.Path.Combine(System.Windows.Forms.Application.StartupPath, "..\\..\\RentACarDB.accdb")};Persist Security Info=False;"))
+                {
+                    con.Open();
+                    string query = "INSERT INTO Klijent (ime, prezime, adresa, telefon, vozacka_kategorija) VALUES (?, ?, ?, ?, ?)";
+                    using (System.Data.OleDb.OleDbCommand cmd = new System.Data.OleDb.OleDbCommand(query, con))
+                    {
+                        cmd.Parameters.AddWithValue("@ime", klijent.Ime);
+                        cmd.Parameters.AddWithValue("@prezime", klijent.Prezime);
+                        cmd.Parameters.AddWithValue("@adresa", klijent.Adresa);
+                        cmd.Parameters.AddWithValue("@telefon", klijent.Telefon);
+                        cmd.Parameters.AddWithValue("@vozacka_kategorija", klijent.VozackaKategorija);
+                        
+                        if (cmd.ExecuteNonQuery() > 0)
+                        {
+                            MessageBox.Show("Klijent je uspešno dodat!", "Uspeh", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                            this.DialogResult = DialogResult.OK;
+                            this.Close();
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Greška pri dodavanju klijenta: " + ex.Message, "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void buttonOtkazi_Click(object sender, EventArgs e)
+        {
+            this.DialogResult = DialogResult.Cancel;
+            this.Close();
+        }
+    }
+}

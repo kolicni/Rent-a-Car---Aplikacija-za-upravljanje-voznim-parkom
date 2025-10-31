@@ -1,0 +1,20 @@
+﻿using System;
+using Projekat2;
+
+class TestProgram
+{
+    static void Main(string[] args)
+    {
+        try
+        {
+            SimpleDatabaseTest.TestDirectConnection();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Greška: {ex.Message}");
+        }
+        
+        Console.WriteLine("\nPritisnite Enter za zatvaranje...");
+        Console.ReadLine();
+    }
+}

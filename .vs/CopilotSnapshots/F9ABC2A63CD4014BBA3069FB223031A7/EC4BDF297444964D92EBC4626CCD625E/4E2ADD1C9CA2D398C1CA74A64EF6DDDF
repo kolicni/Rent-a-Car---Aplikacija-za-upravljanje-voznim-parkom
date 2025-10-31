@@ -1,0 +1,326 @@
+﻿using Projekat2.Data;
+using Projekat2.Models;
+
+namespace Projekat2
+{
+    public partial class Form1 : Form
+    {
+        private DatabaseHelper dbHelper;
+        private List<Vozilo> svaVozila;
+        private Vozilo? trenutnoNajpopularnijeVozilo;
+        private bool animationDirection = true;
+        private bool databaseConnected = false;
+
+        public Form1()
+        {
+            InitializeComponent();
+            dbHelper = new DatabaseHelper();
+            svaVozila = new List<Vozilo>();
+            
+            // Initialize animation timer
+            animationTimer = new System.Windows.Forms.Timer();
+            animationTimer.Interval = 2000; // 2 seconds
+            animationTimer.Tick += AnimationTimer_Tick;
+        }
+
+        private void Form1_Load(object sender, EventArgs e)
+        {
+            // Show loading message
+            this.Text = "Rent a Car - U?itavanje...";
+            
+            // Test database connection first
+            databaseConnected = dbHelper.TestConnection();
+            
+            if (!databaseConnected)
+            {
+                var dbPath = @"C:\Users\nikol\OneDrive\Desktop\TVP Projekti\Projekat2\Projekat2\RentACarDB.accdb";
+                var fileExists = File.Exists(dbPath);
+                
+                var message = "Ne mogu da se povežem sa bazom podataka.\n\n";
+                
+                if (!fileExists)
+                {
+                    message += "? Datoteka RentACarDB.accdb NIJE PRONA?ENA!\n\n";
+                    message += "REŠENJE:\n";
+                    message += "1. Kopirajte RentACarDB.accdb u folder:\n";
+                    message += $"   {Path.GetDirectoryName(dbPath)}\n";
+                    message += "2. Proverite da li je ime datoteke ta?no 'RentACarDB.accdb'\n\n";
+                }
+                else
+                {
+                    message += "? Datoteka RentACarDB.accdb je prona?ena\n";
+                    message += "? Ali ne mogu da se povežem sa njom\n\n";
+                    message += "MOGU?I UZROCI:\n";
+                    message += "1. Microsoft Access Database Engine NIJE INSTALIRAN\n";
+                    message += "   Downloadujte: https://bit.ly/3xABCD4\n";
+                    message += "2. Problem sa 32-bit/64-bit kompatibilnoš?u\n";
+                    message += "3. Datoteka je ošte?ena ili zaklju?ana\n";
+                    message += "4. Nedovoljna prava pristupa\n\n";
+                }
+                
+                message += "Aplikacija ?e se pokrenuti sa ograni?enim funkcijama.\n\n";
+                message += "? Za detaljno testiranje pokrenite:\n";
+                message += "   Projekat2.exe --test-db";
+
+                MessageBox.Show(message, "Problem sa bazom podataka", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    
+                // Set default message
+                labelNajpopularnije.Text = "? Baza podataka nije dostupna";
+                labelNajpopularnije.ForeColor = Color.Red;
+                this.Text = "Rent a Car - OFFLINE MODE";
+                return;
+            }
+
+            try 
+            {
+                // Load initial data
+                UcitajKategorije();
+                UcitajVozila();
+                StartNajpopularnijeVoziloTask();
+                animationTimer.Start();
+                
+                this.Text = "Rent a Car - Povezano sa bazom";
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Greška pri inicijalizaciji: {ex.Message}", "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                this.Text = "Rent a Car - Greška";
+            }
+        }
+
+        private void UcitajKategorije()
+        {
+            if (!databaseConnected) return;
+            
+            try
+            {
+                var kategorije = dbHelper.GetKategorije();
+                comboBoxKategorija.Items.Clear();
+                comboBoxKategorija.Items.Add("Sve kategorije");
+                foreach (var kategorija in kategorije)
+                {
+                    comboBoxKategorija.Items.Add(kategorija);
+                }
+                comboBoxKategorija.SelectedIndex = 0;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Greška pri u?itavanju kategorija: {ex.Message}", "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void UcitajVozila()
+        {
+            if (!databaseConnected) 
+            {
+                // Show empty grid with message
+                dataGridViewVozila.DataSource = new List<object> { new { Message = "Baza podataka nije dostupna" } };
+                return;
+            }
+
+            try
+            {
+                // Get filter values
+                int? kategorijaId = null;
+                if (comboBoxKategorija.SelectedItem is Kategorija selectedKategorija)
+                {
+                    kategorijaId = selectedKategorija.IdKategorije;
+                }
+                else if (comboBoxKategorija.SelectedIndex > 0) // Not "Sve kategorije"
+                {
+                    // If selected item is a Kategorija object but cast failed, try alternative approach
+                    var selectedItem = comboBoxKategorija.SelectedItem;
+                    if (selectedItem is Kategorija kat)
+                    {
+                        kategorijaId = kat.IdKategorije;
+                    }
+                }
+
+                decimal? minCena = null;
+                decimal? maxCena = null;
+                if (!string.IsNullOrWhiteSpace(textBoxMinCena.Text) && decimal.TryParse(textBoxMinCena.Text, out decimal min))
+                    minCena = min;
+                if (!string.IsNullOrWhiteSpace(textBoxMaxCena.Text) && decimal.TryParse(textBoxMaxCena.Text, out decimal max))
+                    maxCena = max;
+
+                DateTime? datumOd = checkBoxDatumFilter.Checked ? dateTimePickerOd.Value : null;
+                DateTime? datumDo = checkBoxDatumFilter.Checked ? dateTimePickerDo.Value : null;
+
+                svaVozila = dbHelper.GetVozila(kategorijaId, minCena, maxCena, datumOd, datumDo);
+                
+                // Update DataGridView
+                dataGridViewVozila.DataSource = null;
+                dataGridViewVozila.DataSource = svaVozila;
+
+                // Hide ID columns and format display
+                if (dataGridViewVozila.Columns.Count > 0)
+                {
+                    if (dataGridViewVozila.Columns["IdVozila"] != null)
+                        dataGridViewVozila.Columns["IdVozila"].Visible = false;
+                    if (dataGridViewVozila.Columns["IdKategorije"] != null)
+                        dataGridViewVozila.Columns["IdKategorije"].Visible = false;
+                    if (dataGridViewVozila.Columns["Naziv"] != null)
+                        dataGridViewVozila.Columns["Naziv"].HeaderText = "Naziv";
+                    if (dataGridViewVozila.Columns["Marka"] != null)
+                        dataGridViewVozila.Columns["Marka"].HeaderText = "Marka";
+                    if (dataGridViewVozila.Columns["Model"] != null)
+                        dataGridViewVozila.Columns["Model"].HeaderText = "Model";
+                    if (dataGridViewVozila.Columns["GodinaProizvodnje"] != null)
+                        dataGridViewVozila.Columns["GodinaProizvodnje"].HeaderText = "Godina";
+                    if (dataGridViewVozila.Columns["CenaPoSatu"] != null)
+                    {
+                        dataGridViewVozila.Columns["CenaPoSatu"].HeaderText = "Cena po satu";
+                        dataGridViewVozila.Columns["CenaPoSatu"].DefaultCellStyle.Format = "C2"; // Currency format
+                    }
+                    if (dataGridViewVozila.Columns["KategorijaNaziv"] != null)
+                        dataGridViewVozila.Columns["KategorijaNaziv"].HeaderText = "Kategorija";
+                }
+                
+                // Update count display in title or form text
+                this.Text = $"Rent a Car - Prikazano {svaVozila.Count} vozila";
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Greška pri u?itavanju vozila: {ex.Message}", "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                this.Text = "Rent a Car - Greška pri u?itavanju vozila";
+            }
+        }
+
+        private void StartNajpopularnijeVoziloTask()
+        {
+            if (!databaseConnected) return;
+            
+            Task.Run(async () =>
+            {
+                while (databaseConnected)
+                {
+                    try
+                    {
+                        var vozilo = dbHelper.GetNajpopularnijeVozilo();
+                        if (vozilo != null)
+                        {
+                            trenutnoNajpopularnijeVozilo = vozilo;
+                            this.Invoke(() => UpdateNajpopularnijeVoziloDisplay());
+                        }
+                        await Task.Delay(5000); // Update every 5 seconds
+                    }
+                    catch (Exception ex)
+                    {
+                        // Log error but continue running
+                        Console.WriteLine($"Error updating najpopularnije vozilo: {ex.Message}");
+                        await Task.Delay(5000);
+                    }
+                }
+            });
+        }
+
+        private void UpdateNajpopularnijeVoziloDisplay()
+        {
+            if (trenutnoNajpopularnijeVozilo != null)
+            {
+                labelNajpopularnije.Text = $"? Najpopularnije: {trenutnoNajpopularnijeVozilo.Marka} {trenutnoNajpopularnijeVozilo.Model}";
+                labelNajpopularnije.ForeColor = Color.DarkBlue;
+            }
+            else
+            {
+                labelNajpopularnije.Text = "? U?itavam najpopularnije vozilo...";
+                labelNajpopularnije.ForeColor = Color.Gray;
+            }
+        }
+
+        private void AnimationTimer_Tick(object sender, EventArgs e)
+        {
+            if (!databaseConnected) return;
+                
+            if (labelNajpopularnije.ForeColor == Color.DarkBlue)
+            {
+                labelNajpopularnije.ForeColor = Color.Red;
+            }
+            else
+            {
+                labelNajpopularnije.ForeColor = Color.DarkBlue;
+            }
+        }
+
+        private void buttonFilter_Click(object sender, EventArgs e)
+        {
+            UcitajVozila();
+        }
+
+        private void buttonNovaRezervacija_Click(object sender, EventArgs e)
+        {
+            if (!databaseConnected)
+            {
+                MessageBox.Show("Baza podataka nije dostupna.", "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            
+            if (dataGridViewVozila.CurrentRow?.DataBoundItem is Vozilo selectedVozilo)
+            {
+                var formRezervacija = new FormRezervacija(selectedVozilo);
+                if (formRezervacija.ShowDialog() == DialogResult.OK)
+                {
+                    UcitajVozila(); // Refresh the list
+                }
+            }
+            else
+            {
+                MessageBox.Show("Molim izaberite vozilo za rezervaciju.", "Informacija", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+        }
+
+        private void buttonRezervacije_Click(object sender, EventArgs e)
+        {
+            if (!databaseConnected)
+            {
+                MessageBox.Show("Baza podataka nije dostupna.", "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            
+            var formRezervacije = new FormRezervacije();
+            formRezervacije.ShowDialog();
+        }
+
+        private void buttonNovoVozilo_Click(object sender, EventArgs e)
+        {
+            if (!databaseConnected)
+            {
+                MessageBox.Show("Baza podataka nije dostupna.", "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            
+            var formVozilo = new FormVozilo();
+            if (formVozilo.ShowDialog() == DialogResult.OK)
+            {
+                UcitajVozila(); // Refresh the list
+            }
+        }
+
+        private void buttonNovaKategorija_Click(object sender, EventArgs e)
+        {
+            if (!databaseConnected)
+            {
+                MessageBox.Show("Baza podataka nije dostupna.", "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            
+            var formKategorija = new FormKategorija();
+            if (formKategorija.ShowDialog() == DialogResult.OK)
+            {
+                UcitajKategorije(); // Refresh categories
+            }
+        }
+
+        private void buttonIzvestaji_Click(object sender, EventArgs e)
+        {
+            if (!databaseConnected)
+            {
+                MessageBox.Show("Baza podataka nije dostupna.", "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            
+            var formIzvestaji = new FormIzvestaji();
+            formIzvestaji.ShowDialog();
+        }
+    }
+}

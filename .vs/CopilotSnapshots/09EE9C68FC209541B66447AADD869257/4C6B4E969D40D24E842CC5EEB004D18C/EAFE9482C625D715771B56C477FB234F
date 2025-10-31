@@ -1,0 +1,61 @@
+﻿using System;
+using System.Windows.Forms;
+using Projekat2.Data;
+using Projekat2.Models;
+
+namespace Projekat2
+{
+    /// <summary>
+    /// Standalone program za popunjavanje baze sa autima
+    /// Možete pokrenuti ovo direktno ili koristiti dugme u glavnoj aplikaciji
+    /// </summary>
+    public class PopuniBazuProgram
+    {
+        [STAThread]
+        public static void Main(string[] args)
+        {
+            try
+            {
+                Console.WriteLine("=== POPUNJAVANJE BAZE SA AUTIMA ===");
+                Console.WriteLine();
+                
+                // Test database connection first
+                Console.WriteLine("Testiram konekciju sa bazom...");
+                var testKategorije = Baza.UcitajKategorije();
+                Console.WriteLine($"✓ Uspešno povezan! Trenutno postoji {testKategorije.Count} kategorija.");
+                
+                Console.WriteLine();
+                Console.WriteLine("Počinje popunjavanje baze...");
+                
+                // Populate database
+                DatabasePopulator.PopulirajBazu();
+                
+                Console.WriteLine();
+                Console.WriteLine("=== ZAVRŠENO ===");
+                
+                // Show final counts
+                var kategorije = Baza.UcitajKategorije();
+                var vozila = Baza.UcitajVozila();
+                
+                Console.WriteLine($"Ukupno kategorija: {kategorije.Count}");
+                Console.WriteLine($"Ukupno vozila: {vozila.Count}");
+                
+                Console.WriteLine();
+                Console.WriteLine("Pritisni Enter za zatvaranje...");
+                Console.ReadLine();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"GREŠKA: {ex.Message}");
+                Console.WriteLine();
+                Console.WriteLine("MOGUĆI UZROCI:");
+                Console.WriteLine("1. Microsoft Access Database Engine nije instaliran");
+                Console.WriteLine("2. RentACarDB.accdb datoteka nije dostupna");
+                Console.WriteLine("3. Problem sa putanjom do baze");
+                Console.WriteLine();
+                Console.WriteLine("Pritisni Enter za zatvaranje...");
+                Console.ReadLine();
+            }
+        }
+    }
+}

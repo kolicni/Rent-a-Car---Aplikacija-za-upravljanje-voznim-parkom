@@ -1,0 +1,83 @@
+﻿using Projekat2.Data;
+
+namespace Projekat2
+{
+    internal static class Program
+    {
+        /// <summary>
+        ///  The main entry point for the application.
+        /// </summary>
+        [STAThread]
+        static void Main()
+        {
+            // To customize application configuration such as set high DPI settings or default font,
+            // see https://aka.ms/applicationconfiguration.
+            ApplicationConfiguration.Initialize();
+            
+            Console.WriteLine("=== RENT A CAR APLIKACIJA ===");
+            Console.WriteLine("Initializing database...");
+            
+            // First try MS Access database
+            bool accessWorking = false;
+            try
+            {
+                if (DatabaseSetup.CheckAndCreateTables())
+                {
+                    Console.WriteLine("✅ MS Access database setup successful!");
+                    accessWorking = true;
+                }
+                else
+                {
+                    Console.WriteLine("❌ MS Access database setup failed");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"❌ MS Access setup error: {ex.Message}");
+            }
+            
+            // If MS Access doesn't work, try SQLite as fallback
+            if (!accessWorking)
+            {
+                Console.WriteLine("\nTrying SQLite as fallback database...");
+                try
+                {
+                    if (SqliteDatabaseHelper.ConvertToSqlite())
+                    {
+                        Console.WriteLine("✅ SQLite database setup successful!");
+                        MessageBox.Show("MS Access database nije dostupan, koristi se SQLite alternativa.\n" +
+                            "Aplikacija će raditi normalno sa ograničenjima.", 
+                            "Database Fallback", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    }
+                    else
+                    {
+                        Console.WriteLine("❌ SQLite database setup failed");
+                        MessageBox.Show("Ni MS Access ni SQLite baza nisu dostupni.\n" +
+                            "Aplikacija može imati ograničenu funkcionalnost.", 
+                            "Database Warning", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"❌ SQLite setup error: {ex.Message}");
+                }
+            }
+            
+            // Test database connection
+            Console.WriteLine("\nTesting database connection...");
+            try
+            {
+                DatabaseTest.TestDatabaseConnection();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Database test error: {ex.Message}");
+            }
+            
+            Console.WriteLine("\nStarting application...");
+            Console.WriteLine("==============================\n");
+            
+            Application.Run(new Form1());
+        }
+    }
+}

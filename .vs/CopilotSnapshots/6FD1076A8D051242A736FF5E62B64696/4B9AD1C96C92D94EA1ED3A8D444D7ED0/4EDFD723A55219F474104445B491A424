@@ -1,0 +1,236 @@
+﻿using System.Data.OleDb;
+
+namespace Projekat2
+{
+    public static class CreateDatabase
+    {
+        public static bool CreateNewDatabase(string dbPath)
+        {
+            try
+            {
+                // Delete existing database if it exists
+                if (File.Exists(dbPath))
+                {
+                    File.Delete(dbPath);
+                    Console.WriteLine($"Deleted existing database: {dbPath}");
+                }
+
+                // Create new empty Access database
+                var catalog = new ADOX.Catalog();
+                string connectionString = $"Provider=Microsoft.ACE.OLEDB.12.0;Data Source={dbPath}";
+                catalog.Create(connectionString);
+                catalog = null;
+
+                Console.WriteLine($"Created new database: {dbPath}");
+
+                // Now create tables and add sample data
+                using var connection = new OleDbConnection(connectionString);
+                connection.Open();
+
+                CreateTables(connection);
+                AddSampleData(connection);
+
+                Console.WriteLine("Database setup complete!");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error creating database: {ex.Message}");
+                
+                // Try alternative method without ADOX
+                return CreateDatabaseAlternative(dbPath);
+            }
+        }
+
+        private static bool CreateDatabaseAlternative(string dbPath)
+        {
+            try
+            {
+                // Alternative: Copy from template or create minimal database
+                string connectionString = $"Provider=Microsoft.ACE.OLEDB.12.0;Data Source={dbPath}";
+                
+                // Create minimal database file structure
+                CreateMinimalDatabase(dbPath);
+                
+                using var connection = new OleDbConnection(connectionString);
+                connection.Open();
+
+                CreateTables(connection);
+                AddSampleData(connection);
+
+                Console.WriteLine("Database created using alternative method!");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Alternative database creation failed: {ex.Message}");
+                return false;
+            }
+        }
+
+        private static void CreateMinimalDatabase(string dbPath)
+        {
+            // Create minimal Access database file
+            // This is a simplified approach - in production you might need a template file
+            var bytes = new byte[]
+            {
+                0x00, 0x01, 0x00, 0x00, 0x53, 0x74, 0x61, 0x6E, 0x64, 0x61, 0x72, 0x64,
+                0x20, 0x41, 0x43, 0x45, 0x20, 0x44, 0x42, 0x20, 0x20, 0x20, 0x20
+            };
+            
+            File.WriteAllBytes(dbPath, bytes);
+        }
+
+        private static void CreateTables(OleDbConnection connection)
+        {
+            var tables = new Dictionary<string, string>
+            {
+                ["Kategorija"] = @"
+                    CREATE TABLE Kategorija (
+                        id_kategorije AUTOINCREMENT PRIMARY KEY,
+                        naziv TEXT(100) NOT NULL,
+                        opis MEMO
+                    )",
+                
+                ["Vozilo"] = @"
+                    CREATE TABLE Vozilo (
+                        id_vozila AUTOINCREMENT PRIMARY KEY,
+                        id_kategorije INTEGER NOT NULL,
+                        naziv TEXT(100) NOT NULL,
+                        marka TEXT(50) NOT NULL,
+                        model TEXT(50) NOT NULL,
+                        godina_proizvodnje INTEGER NOT NULL,
+                        cena_po_satu CURRENCY NOT NULL
+                    )",
+                
+                ["Klijent"] = @"
+                    CREATE TABLE Klijent (
+                        id_klijenta AUTOINCREMENT PRIMARY KEY,
+                        ime TEXT(50) NOT NULL,
+                        prezime TEXT(50) NOT NULL,
+                        adresa TEXT(200),
+                        telefon TEXT(20),
+                        vozacka_kategorija TEXT(10)
+                    )",
+                
+                ["Rezervacija"] = @"
+                    CREATE TABLE Rezervacija (
+                        id_rezervacije AUTOINCREMENT PRIMARY KEY,
+                        id_vozila INTEGER NOT NULL,
+                        id_klijenta INTEGER NOT NULL,
+                        datumVreme_pocetka DATETIME NOT NULL,
+                        datumVreme_kraja DATETIME NOT NULL,
+                        cena CURRENCY NOT NULL
+                    )"
+            };
+
+            foreach (var table in tables)
+            {
+                try
+                {
+                    using var cmd = new OleDbCommand(table.Value, connection);
+                    cmd.ExecuteNonQuery();
+                    Console.WriteLine($"Created table: {table.Key}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error creating table {table.Key}: {ex.Message}");
+                }
+            }
+        }
+
+        private static void AddSampleData(OleDbConnection connection)
+        {
+            try
+            {
+                // Add categories
+                var kategorije = new[]
+                {
+                    ("Gradski", "Mala vozila za gradsku vožnju"),
+                    ("Srednji", "Vozila srednje veličine"),
+                    ("Luksuzni", "Luksuzna vozila"),
+                    ("SUV", "Terenska vozila")
+                };
+
+                foreach (var (naziv, opis) in kategorije)
+                {
+                    using var cmd = new OleDbCommand("INSERT INTO Kategorija (naziv, opis) VALUES (?, ?)", connection);
+                    cmd.Parameters.AddWithValue("@naziv", naziv);
+                    cmd.Parameters.AddWithValue("@opis", opis);
+                    cmd.ExecuteNonQuery();
+                }
+                Console.WriteLine("Added categories");
+
+                // Add vehicles
+                var vozila = new[]
+                {
+                    (1, "Polo Hatchback", "Volkswagen", "Polo", 2020, 15.00m),
+                    (1, "Corsa Economy", "Opel", "Corsa", 2019, 12.00m),
+                    (2, "Golf Comfort", "Volkswagen", "Golf", 2021, 20.00m),
+                    (2, "Astra Family", "Opel", "Astra", 2020, 18.00m),
+                    (3, "A4 Luxury", "Audi", "A4", 2022, 35.00m),
+                    (4, "X3 Adventure", "BMW", "X3", 2021, 40.00m)
+                };
+
+                foreach (var (katId, naziv, marka, model, godina, cena) in vozila)
+                {
+                    using var cmd = new OleDbCommand("INSERT INTO Vozilo (id_kategorije, naziv, marka, model, godina_proizvodnje, cena_po_satu) VALUES (?, ?, ?, ?, ?, ?)", connection);
+                    cmd.Parameters.AddWithValue("@id_kategorije", katId);
+                    cmd.Parameters.AddWithValue("@naziv", naziv);
+                    cmd.Parameters.AddWithValue("@marka", marka);
+                    cmd.Parameters.AddWithValue("@model", model);
+                    cmd.Parameters.AddWithValue("@godina", godina);
+                    cmd.Parameters.AddWithValue("@cena", cena);
+                    cmd.ExecuteNonQuery();
+                }
+                Console.WriteLine("Added vehicles");
+
+                // Add clients
+                var klijenti = new[]
+                {
+                    ("Marko", "Petrović", "Knez Mihailova 1, Beograd", "011/123-456", "B"),
+                    ("Ana", "Nikolić", "Svetogorska 15, Novi Sad", "021/987-654", "B"),
+                    ("Stefan", "Jovanović", "Partizanska 23, Niš", "018/555-123", "B"),
+                    ("Milica", "Stojanović", "Zmaj Jovina 8, Novi Sad", "021/333-789", "C")
+                };
+
+                foreach (var (ime, prezime, adresa, telefon, kategorija) in klijenti)
+                {
+                    using var cmd = new OleDbCommand("INSERT INTO Klijent (ime, prezime, adresa, telefon, vozacka_kategorija) VALUES (?, ?, ?, ?, ?)", connection);
+                    cmd.Parameters.AddWithValue("@ime", ime);
+                    cmd.Parameters.AddWithValue("@prezime", prezime);
+                    cmd.Parameters.AddWithValue("@adresa", adresa);
+                    cmd.Parameters.AddWithValue("@telefon", telefon);
+                    cmd.Parameters.AddWithValue("@kategorija", kategorija);
+                    cmd.ExecuteNonQuery();
+                }
+                Console.WriteLine("Added clients");
+
+                // Add some sample reservations
+                var rezervacije = new[]
+                {
+                    (1, 1, DateTime.Now.AddDays(-5), DateTime.Now.AddDays(-4), 360.00m),
+                    (2, 2, DateTime.Now.AddDays(-3), DateTime.Now.AddDays(-2), 240.00m),
+                    (1, 3, DateTime.Now.AddDays(-1), DateTime.Now.AddHours(12), 180.00m)
+                };
+
+                foreach (var (voziloId, klijentId, pocetka, kraja, cena) in rezervacije)
+                {
+                    using var cmd = new OleDbCommand("INSERT INTO Rezervacija (id_vozila, id_klijenta, datumVreme_pocetka, datumVreme_kraja, cena) VALUES (?, ?, ?, ?, ?)", connection);
+                    cmd.Parameters.AddWithValue("@id_vozila", voziloId);
+                    cmd.Parameters.AddWithValue("@id_klijenta", klijentId);
+                    cmd.Parameters.AddWithValue("@pocetka", pocetka);
+                    cmd.Parameters.AddWithValue("@kraja", kraja);
+                    cmd.Parameters.AddWithValue("@cena", cena);
+                    cmd.ExecuteNonQuery();
+                }
+                Console.WriteLine("Added reservations");
+
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error adding sample data: {ex.Message}");
+            }
+        }
+    }
+}

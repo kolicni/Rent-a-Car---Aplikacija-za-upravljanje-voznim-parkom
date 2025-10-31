@@ -1,0 +1,76 @@
+﻿using Projekat2.Data;
+using Projekat2.Models;
+
+namespace Projekat2
+{
+    public partial class FormKlijent : Form
+    {
+        private DatabaseHelper dbHelper;
+
+        public FormKlijent()
+        {
+            InitializeComponent();
+            dbHelper = new DatabaseHelper();
+        }
+
+        private void FormKlijent_Load(object sender, EventArgs e)
+        {
+            // Set default driving category
+            comboBoxVozackaKategorija.SelectedIndex = 1; // B category
+        }
+
+        private void buttonSacuvaj_Click(object sender, EventArgs e)
+        {
+            // Validate input
+            if (string.IsNullOrWhiteSpace(textBoxIme.Text))
+            {
+                MessageBox.Show("Molim unesite ime klijenta.", "Validacija", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                textBoxIme.Focus();
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(textBoxPrezime.Text))
+            {
+                MessageBox.Show("Molim unesite prezime klijenta.", "Validacija", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                textBoxPrezime.Focus();
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(textBoxTelefon.Text))
+            {
+                MessageBox.Show("Molim unesite telefon klijenta.", "Validacija", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                textBoxTelefon.Focus();
+                return;
+            }
+
+            if (comboBoxVozackaKategorija.SelectedItem == null)
+            {
+                MessageBox.Show("Molim izaberite voza?ku kategoriju.", "Validacija", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            // Create new client
+            var klijent = new Klijent
+            {
+                Ime = textBoxIme.Text.Trim(),
+                Prezime = textBoxPrezime.Text.Trim(),
+                Adresa = textBoxAdresa.Text.Trim(),
+                Telefon = textBoxTelefon.Text.Trim(),
+                VozackaKategorija = comboBoxVozackaKategorija.SelectedItem.ToString() ?? ""
+            };
+
+            if (dbHelper.DodajKlijenta(klijent))
+            {
+                MessageBox.Show("Klijent je uspešno dodat!", "Uspeh", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                this.DialogResult = DialogResult.OK;
+                this.Close();
+            }
+        }
+
+        private void buttonOtkazi_Click(object sender, EventArgs e)
+        {
+            this.DialogResult = DialogResult.Cancel;
+            this.Close();
+        }
+    }
+}

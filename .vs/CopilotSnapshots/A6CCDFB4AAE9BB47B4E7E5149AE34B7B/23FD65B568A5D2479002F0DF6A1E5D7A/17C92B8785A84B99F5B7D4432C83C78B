@@ -1,0 +1,257 @@
+﻿using Projekat2.Data;
+using Projekat2.Models;
+
+namespace Projekat2
+{
+    public partial class FormVozilo : Form
+    {
+        private DatabaseHelper dbHelper;
+        private List<Kategorija> kategorije;
+
+        public FormVozilo()
+        {
+            InitializeComponent();
+            dbHelper = new DatabaseHelper();
+            kategorije = new List<Kategorija>();
+        }
+
+        private void InitializeComponent()
+        {
+            this.labelKategorija = new Label();
+            this.comboBoxKategorija = new ComboBox();
+            this.labelNaziv = new Label();
+            this.textBoxNaziv = new TextBox();
+            this.labelMarka = new Label();
+            this.textBoxMarka = new TextBox();
+            this.labelModel = new Label();
+            this.textBoxModel = new TextBox();
+            this.labelGodina = new Label();
+            this.numericUpDownGodina = new NumericUpDown();
+            this.labelCena = new Label();
+            this.numericUpDownCena = new NumericUpDown();
+            this.buttonSacuvaj = new Button();
+            this.buttonOtkazi = new Button();
+            ((System.ComponentModel.ISupportInitialize)(this.numericUpDownGodina)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.numericUpDownCena)).BeginInit();
+            this.SuspendLayout();
+
+            // labelKategorija
+            this.labelKategorija.AutoSize = true;
+            this.labelKategorija.Location = new Point(12, 15);
+            this.labelKategorija.Name = "labelKategorija";
+            this.labelKategorija.Size = new Size(63, 15);
+            this.labelKategorija.Text = "Kategorija:";
+
+            // comboBoxKategorija
+            this.comboBoxKategorija.DropDownStyle = ComboBoxStyle.DropDownList;
+            this.comboBoxKategorija.FormattingEnabled = true;
+            this.comboBoxKategorija.Location = new Point(12, 33);
+            this.comboBoxKategorija.Name = "comboBoxKategorija";
+            this.comboBoxKategorija.Size = new Size(200, 23);
+
+            // labelNaziv
+            this.labelNaziv.AutoSize = true;
+            this.labelNaziv.Location = new Point(12, 70);
+            this.labelNaziv.Name = "labelNaziv";
+            this.labelNaziv.Size = new Size(39, 15);
+            this.labelNaziv.Text = "Naziv:";
+
+            // textBoxNaziv
+            this.textBoxNaziv.Location = new Point(12, 88);
+            this.textBoxNaziv.Name = "textBoxNaziv";
+            this.textBoxNaziv.Size = new Size(200, 23);
+
+            // labelMarka
+            this.labelMarka.AutoSize = true;
+            this.labelMarka.Location = new Point(12, 125);
+            this.labelMarka.Name = "labelMarka";
+            this.labelMarka.Size = new Size(43, 15);
+            this.labelMarka.Text = "Marka:";
+
+            // textBoxMarka
+            this.textBoxMarka.Location = new Point(12, 143);
+            this.textBoxMarka.Name = "textBoxMarka";
+            this.textBoxMarka.Size = new Size(200, 23);
+
+            // labelModel
+            this.labelModel.AutoSize = true;
+            this.labelModel.Location = new Point(12, 180);
+            this.labelModel.Name = "labelModel";
+            this.labelModel.Size = new Size(44, 15);
+            this.labelModel.Text = "Model:";
+
+            // textBoxModel
+            this.textBoxModel.Location = new Point(12, 198);
+            this.textBoxModel.Name = "textBoxModel";
+            this.textBoxModel.Size = new Size(200, 23);
+
+            // labelGodina
+            this.labelGodina.AutoSize = true;
+            this.labelGodina.Location = new Point(12, 235);
+            this.labelGodina.Name = "labelGodina";
+            this.labelGodina.Size = new Size(110, 15);
+            this.labelGodina.Text = "Godina proizvodnje:";
+
+            // numericUpDownGodina
+            this.numericUpDownGodina.Location = new Point(12, 253);
+            this.numericUpDownGodina.Maximum = new decimal(new int[] { DateTime.Now.Year + 1, 0, 0, 0 });
+            this.numericUpDownGodina.Minimum = new decimal(new int[] { 1980, 0, 0, 0 });
+            this.numericUpDownGodina.Name = "numericUpDownGodina";
+            this.numericUpDownGodina.Size = new Size(120, 23);
+            this.numericUpDownGodina.Value = new decimal(new int[] { DateTime.Now.Year, 0, 0, 0 });
+
+            // labelCena
+            this.labelCena.AutoSize = true;
+            this.labelCena.Location = new Point(12, 290);
+            this.labelCena.Name = "labelCena";
+            this.labelCena.Size = new Size(83, 15);
+            this.labelCena.Text = "Cena po satu:";
+
+            // numericUpDownCena
+            this.numericUpDownCena.DecimalPlaces = 2;
+            this.numericUpDownCena.Location = new Point(12, 308);
+            this.numericUpDownCena.Maximum = new decimal(new int[] { 10000, 0, 0, 0 });
+            this.numericUpDownCena.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
+            this.numericUpDownCena.Name = "numericUpDownCena";
+            this.numericUpDownCena.Size = new Size(120, 23);
+            this.numericUpDownCena.Value = new decimal(new int[] { 500, 0, 0, 0 });
+
+            // buttonSacuvaj
+            this.buttonSacuvaj.BackColor = Color.LightGreen;
+            this.buttonSacuvaj.Location = new Point(12, 350);
+            this.buttonSacuvaj.Name = "buttonSacuvaj";
+            this.buttonSacuvaj.Size = new Size(100, 30);
+            this.buttonSacuvaj.Text = "Sačuvaj";
+            this.buttonSacuvaj.UseVisualStyleBackColor = false;
+            this.buttonSacuvaj.Click += new EventHandler(this.buttonSacuvaj_Click);
+
+            // buttonOtkazi
+            this.buttonOtkazi.BackColor = Color.LightCoral;
+            this.buttonOtkazi.Location = new Point(130, 350);
+            this.buttonOtkazi.Name = "buttonOtkazi";
+            this.buttonOtkazi.Size = new Size(100, 30);
+            this.buttonOtkazi.Text = "Otkaži";
+            this.buttonOtkazi.UseVisualStyleBackColor = false;
+            this.buttonOtkazi.Click += new EventHandler(this.buttonOtkazi_Click);
+
+            // FormVozilo
+            this.AutoScaleDimensions = new SizeF(7F, 15F);
+            this.AutoScaleMode = AutoScaleMode.Font;
+            this.ClientSize = new Size(280, 400);
+            this.Controls.Add(this.buttonOtkazi);
+            this.Controls.Add(this.buttonSacuvaj);
+            this.Controls.Add(this.numericUpDownCena);
+            this.Controls.Add(this.labelCena);
+            this.Controls.Add(this.numericUpDownGodina);
+            this.Controls.Add(this.labelGodina);
+            this.Controls.Add(this.textBoxModel);
+            this.Controls.Add(this.labelModel);
+            this.Controls.Add(this.textBoxMarka);
+            this.Controls.Add(this.labelMarka);
+            this.Controls.Add(this.textBoxNaziv);
+            this.Controls.Add(this.labelNaziv);
+            this.Controls.Add(this.comboBoxKategorija);
+            this.Controls.Add(this.labelKategorija);
+            this.FormBorderStyle = FormBorderStyle.FixedDialog;
+            this.MaximizeBox = false;
+            this.MinimizeBox = false;
+            this.Name = "FormVozilo";
+            this.StartPosition = FormStartPosition.CenterParent;
+            this.Text = "Novo vozilo";
+            this.Load += new EventHandler(this.FormVozilo_Load);
+            ((System.ComponentModel.ISupportInitialize)(this.numericUpDownGodina)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.numericUpDownCena)).EndInit();
+            this.ResumeLayout(false);
+            this.PerformLayout();
+        }
+
+        private Label labelKategorija;
+        private ComboBox comboBoxKategorija;
+        private Label labelNaziv;
+        private TextBox textBoxNaziv;
+        private Label labelMarka;
+        private TextBox textBoxMarka;
+        private Label labelModel;
+        private TextBox textBoxModel;
+        private Label labelGodina;
+        private NumericUpDown numericUpDownGodina;
+        private Label labelCena;
+        private NumericUpDown numericUpDownCena;
+        private Button buttonSacuvaj;
+        private Button buttonOtkazi;
+
+        private void FormVozilo_Load(object sender, EventArgs e)
+        {
+            UcitajKategorije();
+        }
+
+        private void UcitajKategorije()
+        {
+            kategorije = dbHelper.GetKategorije();
+            comboBoxKategorija.DataSource = kategorije;
+            comboBoxKategorija.DisplayMember = "Naziv";
+            comboBoxKategorija.ValueMember = "IdKategorije";
+
+            if (kategorije.Count == 0)
+            {
+                MessageBox.Show("Nema dostupnih kategorija. Molim dodajte kategoriju pre dodavanja vozila.",
+                    "Informacija", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+        }
+
+        private void buttonSacuvaj_Click(object sender, EventArgs e)
+        {
+            // Validate input
+            if (comboBoxKategorija.SelectedItem == null)
+            {
+                MessageBox.Show("Molim izaberite kategoriju vozila.", "Validacija", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(textBoxNaziv.Text))
+            {
+                MessageBox.Show("Molim unesite naziv vozila.", "Validacija", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                textBoxNaziv.Focus();
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(textBoxMarka.Text))
+            {
+                MessageBox.Show("Molim unesite marku vozila.", "Validacija", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                textBoxMarka.Focus();
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(textBoxModel.Text))
+            {
+                MessageBox.Show("Molim unesite model vozila.", "Validacija", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                textBoxModel.Focus();
+                return;
+            }
+
+            // Create new vehicle
+            var vozilo = new Vozilo
+            {
+                IdKategorije = ((Kategorija)comboBoxKategorija.SelectedItem).IdKategorije,
+                Naziv = textBoxNaziv.Text.Trim(),
+                Marka = textBoxMarka.Text.Trim(),
+                Model = textBoxModel.Text.Trim(),
+                GodinaProizvodnje = (int)numericUpDownGodina.Value,
+                CenaPoSatu = numericUpDownCena.Value
+            };
+
+            if (dbHelper.DodajVozilo(vozilo))
+            {
+                MessageBox.Show("Vozilo je uspešno dodato!", "Uspeh", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                this.DialogResult = DialogResult.OK;
+                this.Close();
+            }
+        }
+
+        private void buttonOtkazi_Click(object sender, EventArgs e)
+        {
+            this.DialogResult = DialogResult.Cancel;
+            this.Close();
+        }
+    }
+}

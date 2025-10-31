@@ -1,0 +1,259 @@
+﻿using Projekat2.Data;
+using Projekat2.Models;
+
+namespace Projekat2
+{
+    public partial class FormRezervacije : Form
+    {
+        private DatabaseHelper dbHelper;
+        private List<Rezervacija> rezervacije;
+
+        public FormRezervacije()
+        {
+            InitializeComponent();
+            dbHelper = new DatabaseHelper();
+            rezervacije = new List<Rezervacija>();
+        }
+
+        private void InitializeComponent()
+        {
+            this.dataGridViewRezervacije = new DataGridView();
+            this.buttonIzmeni = new Button();
+            this.buttonObrisi = new Button();
+            this.buttonOsvezi = new Button();
+            this.buttonZatvori = new Button();
+            this.labelFilter = new Label();
+            this.dateTimePickerOd = new DateTimePicker();
+            this.dateTimePickerDo = new DateTimePicker();
+            this.labelOd = new Label();
+            this.labelDo = new Label();
+            this.checkBoxDatumFilter = new CheckBox();
+            ((System.ComponentModel.ISupportInitialize)(this.dataGridViewRezervacije)).BeginInit();
+            this.SuspendLayout();
+
+            // dataGridViewRezervacije
+            this.dataGridViewRezervacije.AllowUserToAddRows = false;
+            this.dataGridViewRezervacije.AllowUserToDeleteRows = false;
+            this.dataGridViewRezervacije.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            this.dataGridViewRezervacije.Location = new Point(12, 80);
+            this.dataGridViewRezervacije.MultiSelect = false;
+            this.dataGridViewRezervacije.Name = "dataGridViewRezervacije";
+            this.dataGridViewRezervacije.ReadOnly = true;
+            this.dataGridViewRezervacije.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            this.dataGridViewRezervacije.Size = new Size(960, 400);
+
+            // checkBoxDatumFilter
+            this.checkBoxDatumFilter.AutoSize = true;
+            this.checkBoxDatumFilter.Location = new Point(12, 15);
+            this.checkBoxDatumFilter.Name = "checkBoxDatumFilter";
+            this.checkBoxDatumFilter.Size = new Size(115, 19);
+            this.checkBoxDatumFilter.Text = "Filtriraj po datumu";
+            this.checkBoxDatumFilter.CheckedChanged += new EventHandler(this.checkBoxDatumFilter_CheckedChanged);
+
+            // labelOd
+            this.labelOd.AutoSize = true;
+            this.labelOd.Location = new Point(150, 16);
+            this.labelOd.Name = "labelOd";
+            this.labelOd.Size = new Size(21, 15);
+            this.labelOd.Text = "Od:";
+
+            // dateTimePickerOd
+            this.dateTimePickerOd.CustomFormat = "dd.MM.yyyy";
+            this.dateTimePickerOd.Format = DateTimePickerFormat.Custom;
+            this.dateTimePickerOd.Location = new Point(177, 12);
+            this.dateTimePickerOd.Name = "dateTimePickerOd";
+            this.dateTimePickerOd.Size = new Size(100, 23);
+            this.dateTimePickerOd.Enabled = false;
+            this.dateTimePickerOd.ValueChanged += new EventHandler(this.dateTimePickerOd_ValueChanged);
+
+            // labelDo
+            this.labelDo.AutoSize = true;
+            this.labelDo.Location = new Point(290, 16);
+            this.labelDo.Name = "labelDo";
+            this.labelDo.Size = new Size(21, 15);
+            this.labelDo.Text = "Do:";
+
+            // dateTimePickerDo
+            this.dateTimePickerDo.CustomFormat = "dd.MM.yyyy";
+            this.dateTimePickerDo.Format = DateTimePickerFormat.Custom;
+            this.dateTimePickerDo.Location = new Point(317, 12);
+            this.dateTimePickerDo.Name = "dateTimePickerDo";
+            this.dateTimePickerDo.Size = new Size(100, 23);
+            this.dateTimePickerDo.Enabled = false;
+            this.dateTimePickerDo.ValueChanged += new EventHandler(this.dateTimePickerDo_ValueChanged);
+
+            // buttonIzmeni
+            this.buttonIzmeni.BackColor = Color.LightBlue;
+            this.buttonIzmeni.Location = new Point(12, 500);
+            this.buttonIzmeni.Name = "buttonIzmeni";
+            this.buttonIzmeni.Size = new Size(100, 30);
+            this.buttonIzmeni.Text = "Izmeni";
+            this.buttonIzmeni.UseVisualStyleBackColor = false;
+            this.buttonIzmeni.Click += new EventHandler(this.buttonIzmeni_Click);
+
+            // buttonObrisi
+            this.buttonObrisi.BackColor = Color.LightCoral;
+            this.buttonObrisi.Location = new Point(130, 500);
+            this.buttonObrisi.Name = "buttonObrisi";
+            this.buttonObrisi.Size = new Size(100, 30);
+            this.buttonObrisi.Text = "Obriši";
+            this.buttonObrisi.UseVisualStyleBackColor = false;
+            this.buttonObrisi.Click += new EventHandler(this.buttonObrisi_Click);
+
+            // buttonOsvezi
+            this.buttonOsvezi.Location = new Point(760, 500);
+            this.buttonOsvezi.Name = "buttonOsvezi";
+            this.buttonOsvezi.Size = new Size(100, 30);
+            this.buttonOsvezi.Text = "Osveži";
+            this.buttonOsvezi.UseVisualStyleBackColor = true;
+            this.buttonOsvezi.Click += new EventHandler(this.buttonOsvezi_Click);
+
+            // buttonZatvori
+            this.buttonZatvori.Location = new Point(872, 500);
+            this.buttonZatvori.Name = "buttonZatvori";
+            this.buttonZatvori.Size = new Size(100, 30);
+            this.buttonZatvori.Text = "Zatvori";
+            this.buttonZatvori.UseVisualStyleBackColor = true;
+            this.buttonZatvori.Click += new EventHandler(this.buttonZatvori_Click);
+
+            // FormRezervacije
+            this.AutoScaleDimensions = new SizeF(7F, 15F);
+            this.AutoScaleMode = AutoScaleMode.Font;
+            this.ClientSize = new Size(984, 561);
+            this.Controls.Add(this.buttonZatvori);
+            this.Controls.Add(this.buttonOsvezi);
+            this.Controls.Add(this.buttonObrisi);
+            this.Controls.Add(this.buttonIzmeni);
+            this.Controls.Add(this.dateTimePickerDo);
+            this.Controls.Add(this.labelDo);
+            this.Controls.Add(this.dateTimePickerOd);
+            this.Controls.Add(this.labelOd);
+            this.Controls.Add(this.checkBoxDatumFilter);
+            this.Controls.Add(this.dataGridViewRezervacije);
+            this.Name = "FormRezervacije";
+            this.StartPosition = FormStartPosition.CenterScreen;
+            this.Text = "Rezervacije";
+            this.Load += new EventHandler(this.FormRezervacije_Load);
+            ((System.ComponentModel.ISupportInitialize)(this.dataGridViewRezervacije)).EndInit();
+            this.ResumeLayout(false);
+            this.PerformLayout();
+        }
+
+        private DataGridView dataGridViewRezervacije;
+        private Button buttonIzmeni;
+        private Button buttonObrisi;
+        private Button buttonOsvezi;
+        private Button buttonZatvori;
+        private Label labelFilter;
+        private DateTimePicker dateTimePickerOd;
+        private DateTimePicker dateTimePickerDo;
+        private Label labelOd;
+        private Label labelDo;
+        private CheckBox checkBoxDatumFilter;
+
+        private void FormRezervacije_Load(object sender, EventArgs e)
+        {
+            // Set default date range (current month)
+            dateTimePickerOd.Value = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
+            dateTimePickerDo.Value = dateTimePickerOd.Value.AddMonths(1).AddDays(-1);
+            
+            UcitajRezervacije();
+        }
+
+        private void UcitajRezervacije()
+        {
+            DateTime? datumOd = checkBoxDatumFilter.Checked ? dateTimePickerOd.Value : null;
+            DateTime? datumDo = checkBoxDatumFilter.Checked ? dateTimePickerDo.Value : null;
+
+            rezervacije = dbHelper.GetRezervacije(datumOd, datumDo);
+            
+            dataGridViewRezervacije.DataSource = null;
+            dataGridViewRezervacije.DataSource = rezervacije;
+
+            if (dataGridViewRezervacije.Columns.Count > 0)
+            {
+                dataGridViewRezervacije.Columns["IdRezervacije"].Visible = false;
+                dataGridViewRezervacije.Columns["IdVozila"].Visible = false;
+                dataGridViewRezervacije.Columns["IdKlijenta"].Visible = false;
+                dataGridViewRezervacije.Columns["VoziloNaziv"].HeaderText = "Vozilo";
+                dataGridViewRezervacije.Columns["KlijentImePrezime"].HeaderText = "Klijent";
+                dataGridViewRezervacije.Columns["KategorijaNaziv"].HeaderText = "Kategorija";
+                dataGridViewRezervacije.Columns["DatumVremePocetka"].HeaderText = "Početak";
+                dataGridViewRezervacije.Columns["DatumVremeKraja"].HeaderText = "Kraj";
+                dataGridViewRezervacije.Columns["Cena"].HeaderText = "Cena";
+                
+                // Format date columns
+                dataGridViewRezervacije.Columns["DatumVremePocetka"].DefaultCellStyle.Format = "dd.MM.yyyy HH:mm";
+                dataGridViewRezervacije.Columns["DatumVremeKraja"].DefaultCellStyle.Format = "dd.MM.yyyy HH:mm";
+                dataGridViewRezervacije.Columns["Cena"].DefaultCellStyle.Format = "C2";
+            }
+        }
+
+        private void checkBoxDatumFilter_CheckedChanged(object sender, EventArgs e)
+        {
+            dateTimePickerOd.Enabled = checkBoxDatumFilter.Checked;
+            dateTimePickerDo.Enabled = checkBoxDatumFilter.Checked;
+            UcitajRezervacije();
+        }
+
+        private void dateTimePickerOd_ValueChanged(object sender, EventArgs e)
+        {
+            if (checkBoxDatumFilter.Checked)
+                UcitajRezervacije();
+        }
+
+        private void dateTimePickerDo_ValueChanged(object sender, EventArgs e)
+        {
+            if (checkBoxDatumFilter.Checked)
+                UcitajRezervacije();
+        }
+
+        private void buttonOsvezi_Click(object sender, EventArgs e)
+        {
+            UcitajRezervacije();
+        }
+
+        private void buttonIzmeni_Click(object sender, EventArgs e)
+        {
+            if (dataGridViewRezervacije.CurrentRow?.DataBoundItem is Rezervacija selectedRezervacija)
+            {
+                var formIzmeniRezervaciju = new FormIzmeniRezervaciju(selectedRezervacija);
+                if (formIzmeniRezervaciju.ShowDialog() == DialogResult.OK)
+                {
+                    UcitajRezervacije();
+                }
+            }
+            else
+            {
+                MessageBox.Show("Molim izaberite rezervaciju za izmenu.", "Informacija", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+        }
+
+        private void buttonObrisi_Click(object sender, EventArgs e)
+        {
+            if (dataGridViewRezervacije.CurrentRow?.DataBoundItem is Rezervacija selectedRezervacija)
+            {
+                var result = MessageBox.Show($"Da li ste sigurni da želite da obrišete rezervaciju za {selectedRezervacija.KlijentImePrezime}?",
+                    "Potvrda brisanja", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+
+                if (result == DialogResult.Yes)
+                {
+                    if (dbHelper.ObrisiRezervaciju(selectedRezervacija.IdRezervacije))
+                    {
+                        MessageBox.Show("Rezervacija je uspešno obrisana!", "Uspeh", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        UcitajRezervacije();
+                    }
+                }
+            }
+            else
+            {
+                MessageBox.Show("Molim izaberite rezervaciju za brisanje.", "Informacija", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+        }
+
+        private void buttonZatvori_Click(object sender, EventArgs e)
+        {
+            this.Close();
+        }
+    }
+}

@@ -1,0 +1,32 @@
+﻿using System;
+using System.IO;
+using Projekat2;
+
+// Create a simple console application entry point for testing
+internal class ConsoleTestProgram
+{
+    [STAThread]
+    static void Main(string[] args)
+    {
+        // Allocate console
+        AllocConsole();
+        
+        Console.WriteLine("=== QUICK DATABASE TEST ===");
+        Console.WriteLine();
+        
+        try
+        {
+            DatabaseTest.TestDatabaseConnection();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error during test: {ex.Message}");
+        }
+        
+        Console.WriteLine("\nPress Enter to exit...");
+        Console.ReadLine();
+    }
+    
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern bool AllocConsole();
+}

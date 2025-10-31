@@ -1,0 +1,103 @@
+﻿using System;
+using System.IO;
+using System.Windows.Forms;
+
+namespace Projekat2
+{
+    public static class TestDatabasePathOnly
+    {
+        public static void TestDatabasePath()
+        {
+            Console.WriteLine("=== TESTIRANJE PUTANJE BAZE PODATAKA ===");
+            Console.WriteLine();
+            
+            // Show current working directory
+            Console.WriteLine($"Current Directory: {Directory.GetCurrentDirectory()}");
+            Console.WriteLine($"Application.StartupPath: {Application.StartupPath}");
+            Console.WriteLine();
+            
+            // Test the path we configured - updated to match DatabaseHelper
+            string dbPath = Path.Combine(Application.StartupPath, "..\\..\\..\\RentACarDB.accdb");
+            Console.WriteLine($"Configured database path: {dbPath}");
+            Console.WriteLine($"Resolved path: {Path.GetFullPath(dbPath)}");
+            Console.WriteLine();
+            
+            Console.WriteLine($"Database file exists: {File.Exists(dbPath)}");
+            
+            if (File.Exists(dbPath))
+            {
+                var fileInfo = new FileInfo(dbPath);
+                Console.WriteLine($"File size: {fileInfo.Length:N0} bytes");
+                Console.WriteLine($"Last modified: {fileInfo.LastWriteTime}");
+            }
+            else
+            {
+                Console.WriteLine("Searching for .accdb files in different locations:");
+                
+                // Search in current directory
+                Console.WriteLine("\n1. Current directory:");
+                SearchForAccdbFiles(Directory.GetCurrentDirectory());
+                
+                // Search in startup path
+                Console.WriteLine("\n2. Application startup path:");
+                SearchForAccdbFiles(Application.StartupPath);
+                
+                // Search in parent directory
+                string parentDir = Path.GetDirectoryName(Application.StartupPath);
+                if (parentDir != null)
+                {
+                    Console.WriteLine($"\n3. Parent directory ({parentDir}):");
+                    SearchForAccdbFiles(parentDir);
+                    
+                    // Search in grandparent directory
+                    string grandParentDir = Path.GetDirectoryName(parentDir);
+                    if (grandParentDir != null)
+                    {
+                        Console.WriteLine($"\n4. Grandparent directory ({grandParentDir}):");
+                        SearchForAccdbFiles(grandParentDir);
+                        
+                        // Search in great-grandparent directory
+                        string greatGrandParentDir = Path.GetDirectoryName(grandParentDir);
+                        if (greatGrandParentDir != null)
+                        {
+                            Console.WriteLine($"\n5. Great-grandparent directory ({greatGrandParentDir}):");
+                            SearchForAccdbFiles(greatGrandParentDir);
+                        }
+                    }
+                }
+            }
+            
+            Console.WriteLine("\n=== KRAJ TESTA ===");
+        }
+        
+        private static void SearchForAccdbFiles(string directory)
+        {
+            try
+            {
+                if (!Directory.Exists(directory))
+                {
+                    Console.WriteLine($"   Directory ne postoji: {directory}");
+                    return;
+                }
+                
+                var accdbFiles = Directory.GetFiles(directory, "*.accdb");
+                if (accdbFiles.Length > 0)
+                {
+                    foreach (var file in accdbFiles)
+                    {
+                        var fileInfo = new FileInfo(file);
+                        Console.WriteLine($"   Pronađen: {Path.GetFileName(file)} ({fileInfo.Length:N0} bytes)");
+                    }
+                }
+                else
+                {
+                    Console.WriteLine($"   Nema .accdb datoteka u {directory}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"   Greška pri pretrazi: {ex.Message}");
+            }
+        }
+    }
+}

@@ -1,0 +1,213 @@
+﻿using Projekat2.Data;
+using Projekat2.Models;
+
+namespace Projekat2
+{
+    public partial class FormKlijent : Form
+    {
+        private DatabaseHelper dbHelper;
+
+        public FormKlijent()
+        {
+            InitializeComponent();
+            dbHelper = new DatabaseHelper();
+        }
+
+        private void InitializeComponent()
+        {
+            this.labelIme = new Label();
+            this.textBoxIme = new TextBox();
+            this.labelPrezime = new Label();
+            this.textBoxPrezime = new TextBox();
+            this.labelAdresa = new Label();
+            this.textBoxAdresa = new TextBox();
+            this.labelTelefon = new Label();
+            this.textBoxTelefon = new TextBox();
+            this.labelVozackaKategorija = new Label();
+            this.comboBoxVozackaKategorija = new ComboBox();
+            this.buttonSacuvaj = new Button();
+            this.buttonOtkazi = new Button();
+            this.SuspendLayout();
+
+            // labelIme
+            this.labelIme.AutoSize = true;
+            this.labelIme.Location = new Point(12, 15);
+            this.labelIme.Name = "labelIme";
+            this.labelIme.Size = new Size(31, 15);
+            this.labelIme.Text = "Ime:";
+
+            // textBoxIme
+            this.textBoxIme.Location = new Point(12, 33);
+            this.textBoxIme.Name = "textBoxIme";
+            this.textBoxIme.Size = new Size(200, 23);
+
+            // labelPrezime
+            this.labelPrezime.AutoSize = true;
+            this.labelPrezime.Location = new Point(12, 70);
+            this.labelPrezime.Name = "labelPrezime";
+            this.labelPrezime.Size = new Size(52, 15);
+            this.labelPrezime.Text = "Prezime:";
+
+            // textBoxPrezime
+            this.textBoxPrezime.Location = new Point(12, 88);
+            this.textBoxPrezime.Name = "textBoxPrezime";
+            this.textBoxPrezime.Size = new Size(200, 23);
+
+            // labelAdresa
+            this.labelAdresa.AutoSize = true;
+            this.labelAdresa.Location = new Point(12, 125);
+            this.labelAdresa.Name = "labelAdresa";
+            this.labelAdresa.Size = new Size(46, 15);
+            this.labelAdresa.Text = "Adresa:";
+
+            // textBoxAdresa
+            this.textBoxAdresa.Location = new Point(12, 143);
+            this.textBoxAdresa.Name = "textBoxAdresa";
+            this.textBoxAdresa.Size = new Size(300, 23);
+
+            // labelTelefon
+            this.labelTelefon.AutoSize = true;
+            this.labelTelefon.Location = new Point(12, 180);
+            this.labelTelefon.Name = "labelTelefon";
+            this.labelTelefon.Size = new Size(50, 15);
+            this.labelTelefon.Text = "Telefon:";
+
+            // textBoxTelefon
+            this.textBoxTelefon.Location = new Point(12, 198);
+            this.textBoxTelefon.Name = "textBoxTelefon";
+            this.textBoxTelefon.Size = new Size(150, 23);
+
+            // labelVozackaKategorija
+            this.labelVozackaKategorija.AutoSize = true;
+            this.labelVozackaKategorija.Location = new Point(12, 235);
+            this.labelVozackaKategorija.Name = "labelVozackaKategorija";
+            this.labelVozackaKategorija.Size = new Size(107, 15);
+            this.labelVozackaKategorija.Text = "Vozačka kategorija:";
+
+            // comboBoxVozackaKategorija
+            this.comboBoxVozackaKategorija.DropDownStyle = ComboBoxStyle.DropDownList;
+            this.comboBoxVozackaKategorija.FormattingEnabled = true;
+            this.comboBoxVozackaKategorija.Items.AddRange(new object[] { "A", "B", "C", "D", "AM", "A1", "A2", "B1", "BE", "C1", "C1E", "CE", "D1", "D1E", "DE" });
+            this.comboBoxVozackaKategorija.Location = new Point(12, 253);
+            this.comboBoxVozackaKategorija.Name = "comboBoxVozackaKategorija";
+            this.comboBoxVozackaKategorija.Size = new Size(100, 23);
+
+            // buttonSacuvaj
+            this.buttonSacuvaj.BackColor = Color.LightGreen;
+            this.buttonSacuvaj.Location = new Point(12, 300);
+            this.buttonSacuvaj.Name = "buttonSacuvaj";
+            this.buttonSacuvaj.Size = new Size(100, 30);
+            this.buttonSacuvaj.Text = "Sačuvaj";
+            this.buttonSacuvaj.UseVisualStyleBackColor = false;
+            this.buttonSacuvaj.Click += new EventHandler(this.buttonSacuvaj_Click);
+
+            // buttonOtkazi
+            this.buttonOtkazi.BackColor = Color.LightCoral;
+            this.buttonOtkazi.Location = new Point(130, 300);
+            this.buttonOtkazi.Name = "buttonOtkazi";
+            this.buttonOtkazi.Size = new Size(100, 30);
+            this.buttonOtkazi.Text = "Otkaži";
+            this.buttonOtkazi.UseVisualStyleBackColor = false;
+            this.buttonOtkazi.Click += new EventHandler(this.buttonOtkazi_Click);
+
+            // FormKlijent
+            this.AutoScaleDimensions = new SizeF(7F, 15F);
+            this.AutoScaleMode = AutoScaleMode.Font;
+            this.ClientSize = new Size(350, 350);
+            this.Controls.Add(this.buttonOtkazi);
+            this.Controls.Add(this.buttonSacuvaj);
+            this.Controls.Add(this.comboBoxVozackaKategorija);
+            this.Controls.Add(this.labelVozackaKategorija);
+            this.Controls.Add(this.textBoxTelefon);
+            this.Controls.Add(this.labelTelefon);
+            this.Controls.Add(this.textBoxAdresa);
+            this.Controls.Add(this.labelAdresa);
+            this.Controls.Add(this.textBoxPrezime);
+            this.Controls.Add(this.labelPrezime);
+            this.Controls.Add(this.textBoxIme);
+            this.Controls.Add(this.labelIme);
+            this.FormBorderStyle = FormBorderStyle.FixedDialog;
+            this.MaximizeBox = false;
+            this.MinimizeBox = false;
+            this.Name = "FormKlijent";
+            this.StartPosition = FormStartPosition.CenterParent;
+            this.Text = "Novi klijent";
+            this.Load += new EventHandler(this.FormKlijent_Load);
+            this.ResumeLayout(false);
+            this.PerformLayout();
+        }
+
+        private Label labelIme;
+        private TextBox textBoxIme;
+        private Label labelPrezime;
+        private TextBox textBoxPrezime;
+        private Label labelAdresa;
+        private TextBox textBoxAdresa;
+        private Label labelTelefon;
+        private TextBox textBoxTelefon;
+        private Label labelVozackaKategorija;
+        private ComboBox comboBoxVozackaKategorija;
+        private Button buttonSacuvaj;
+        private Button buttonOtkazi;
+
+        private void FormKlijent_Load(object sender, EventArgs e)
+        {
+            // Set default driving category
+            comboBoxVozackaKategorija.SelectedIndex = 1; // B category
+        }
+
+        private void buttonSacuvaj_Click(object sender, EventArgs e)
+        {
+            // Validate input
+            if (string.IsNullOrWhiteSpace(textBoxIme.Text))
+            {
+                MessageBox.Show("Molim unesite ime klijenta.", "Validacija", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                textBoxIme.Focus();
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(textBoxPrezime.Text))
+            {
+                MessageBox.Show("Molim unesite prezime klijenta.", "Validacija", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                textBoxPrezime.Focus();
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(textBoxTelefon.Text))
+            {
+                MessageBox.Show("Molim unesite telefon klijenta.", "Validacija", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                textBoxTelefon.Focus();
+                return;
+            }
+
+            if (comboBoxVozackaKategorija.SelectedItem == null)
+            {
+                MessageBox.Show("Molim izaberite vozačku kategoriju.", "Validacija", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            // Create new client
+            var klijent = new Klijent
+            {
+                Ime = textBoxIme.Text.Trim(),
+                Prezime = textBoxPrezime.Text.Trim(),
+                Adresa = textBoxAdresa.Text.Trim(),
+                Telefon = textBoxTelefon.Text.Trim(),
+                VozackaKategorija = comboBoxVozackaKategorija.SelectedItem.ToString() ?? ""
+            };
+
+            if (dbHelper.DodajKlijenta(klijent))
+            {
+                MessageBox.Show("Klijent je uspešno dodat!", "Uspeh", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                this.DialogResult = DialogResult.OK;
+                this.Close();
+            }
+        }
+
+        private void buttonOtkazi_Click(object sender, EventArgs e)
+        {
+            this.DialogResult = DialogResult.Cancel;
+            this.Close();
+        }
+    }
+}

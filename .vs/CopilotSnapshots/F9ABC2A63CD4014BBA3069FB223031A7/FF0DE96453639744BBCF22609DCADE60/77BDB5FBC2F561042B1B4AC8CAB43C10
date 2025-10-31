@@ -1,0 +1,94 @@
+﻿using System;
+using System.IO;
+using System.Data.OleDb;
+
+class DirectTest
+{
+    static void Main()
+    {
+        Console.WriteLine("=== DIREKTAN TEST BAZE PODATAKA ===");
+        Console.WriteLine();
+
+        // Get current directory
+        string currentDir = Directory.GetCurrentDirectory();
+        Console.WriteLine($"Trenutni direktorijum: {currentDir}");
+
+        // Look for database file
+        string dbPath = Path.Combine(currentDir, "RentACarDB.accdb");
+        
+        if (!File.Exists(dbPath))
+        {
+            // Try alternative paths
+            dbPath = Path.Combine(currentDir, "..\\..\\..\\RentACarDB.accdb");
+            if (!File.Exists(dbPath))
+            {
+                Console.WriteLine("❌ RentACarDB.accdb nije pronađena!");
+                Console.WriteLine("Tražio sam na:");
+                Console.WriteLine($"  1. {Path.Combine(currentDir, "RentACarDB.accdb")}");
+                Console.WriteLine($"  2. {Path.GetFullPath(dbPath)}");
+                
+                Console.WriteLine("\nTražim .accdb datoteke...");
+                var files = Directory.GetFiles(currentDir, "*.accdb");
+                if (files.Length > 0)
+                {
+                    Console.WriteLine("Pronašao u trenutnom direktorijumu:");
+                    foreach (var file in files)
+                    {
+                        Console.WriteLine($"  - {Path.GetFileName(file)}");
+                    }
+                }
+                
+                Console.ReadLine();
+                return;
+            }
+        }
+
+        Console.WriteLine($"✓ Baza pronađena: {Path.GetFullPath(dbPath)}");
+        
+        var fileInfo = new FileInfo(dbPath);
+        Console.WriteLine($"✓ Veličina: {fileInfo.Length:N0} bytes");
+
+        // Test connection
+        string connStr = $@"Provider=Microsoft.ACE.OLEDB.12.0;Data Source={dbPath};";
+        Console.WriteLine("\nTestiram konekciju...");
+
+        try
+        {
+            using (var conn = new OleDbConnection(connStr))
+            {
+                conn.Open();
+                Console.WriteLine("✓ Konekcija uspešna!");
+
+                // Test query
+                using (var cmd = new OleDbCommand("SELECT COUNT(*) FROM Kategorija", conn))
+                {
+                    var count = cmd.ExecuteScalar();
+                    Console.WriteLine($"✓ Kategorija u bazi: {count}");
+                }
+
+                using (var cmd = new OleDbCommand("SELECT naziv, opis FROM Kategorija", conn))
+                using (var reader = cmd.ExecuteReader())
+                {
+                    Console.WriteLine("\nKategorije:");
+                    while (reader.Read())
+                    {
+                        Console.WriteLine($"  - {reader["naziv"]}: {reader["opis"]}");
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"❌ Greška: {ex.Message}");
+            
+            if (ex.Message.Contains("provider"))
+            {
+                Console.WriteLine("\nVerovatno treba da instalirate Microsoft Access Database Engine!");
+                Console.WriteLine("Download: https://www.microsoft.com/en-us/download/details.aspx?id=54920");
+            }
+        }
+
+        Console.WriteLine("\nPritisnite Enter...");
+        Console.ReadLine();
+    }
+}

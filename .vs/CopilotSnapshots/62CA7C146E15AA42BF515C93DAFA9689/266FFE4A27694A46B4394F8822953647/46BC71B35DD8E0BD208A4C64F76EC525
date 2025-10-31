@@ -1,0 +1,276 @@
+﻿using Projekat2.Data;
+using Projekat2.Models;
+
+namespace Projekat2
+{
+    public partial class FormIzmeniRezervaciju : Form
+    {
+        private DatabaseHelper dbHelper;
+        private Rezervacija rezervacija;
+        private List<Klijent> klijenti;
+        private List<Vozilo> vozila;
+
+        public FormIzmeniRezervaciju(Rezervacija rezervacijaZaIzmenu)
+        {
+            InitializeComponent();
+            dbHelper = new DatabaseHelper();
+            rezervacija = rezervacijaZaIzmenu;
+            klijenti = new List<Klijent>();
+            vozila = new List<Vozilo>();
+        }
+
+        private void InitializeComponent()
+        {
+            this.labelVozilo = new Label();
+            this.comboBoxVozilo = new ComboBox();
+            this.labelKlijent = new Label();
+            this.comboBoxKlijent = new ComboBox();
+            this.labelPocetak = new Label();
+            this.dateTimePickerPocetak = new DateTimePicker();
+            this.labelKraj = new Label();
+            this.dateTimePickerKraj = new DateTimePicker();
+            this.labelUkupnaCena = new Label();
+            this.buttonSacuvaj = new Button();
+            this.buttonOtkazi = new Button();
+            this.SuspendLayout();
+
+            // labelVozilo
+            this.labelVozilo.AutoSize = true;
+            this.labelVozilo.Location = new Point(12, 15);
+            this.labelVozilo.Name = "labelVozilo";
+            this.labelVozilo.Size = new Size(40, 15);
+            this.labelVozilo.Text = "Vozilo:";
+
+            // comboBoxVozilo
+            this.comboBoxVozilo.DropDownStyle = ComboBoxStyle.DropDownList;
+            this.comboBoxVozilo.FormattingEnabled = true;
+            this.comboBoxVozilo.Location = new Point(12, 33);
+            this.comboBoxVozilo.Name = "comboBoxVozilo";
+            this.comboBoxVozilo.Size = new Size(300, 23);
+            this.comboBoxVozilo.SelectedIndexChanged += new EventHandler(this.comboBoxVozilo_SelectedIndexChanged);
+
+            // labelKlijent
+            this.labelKlijent.AutoSize = true;
+            this.labelKlijent.Location = new Point(12, 70);
+            this.labelKlijent.Name = "labelKlijent";
+            this.labelKlijent.Size = new Size(44, 15);
+            this.labelKlijent.Text = "Klijent:";
+
+            // comboBoxKlijent
+            this.comboBoxKlijent.DropDownStyle = ComboBoxStyle.DropDownList;
+            this.comboBoxKlijent.FormattingEnabled = true;
+            this.comboBoxKlijent.Location = new Point(12, 88);
+            this.comboBoxKlijent.Name = "comboBoxKlijent";
+            this.comboBoxKlijent.Size = new Size(250, 23);
+
+            // labelPocetak
+            this.labelPocetak.AutoSize = true;
+            this.labelPocetak.Location = new Point(12, 125);
+            this.labelPocetak.Name = "labelPocetak";
+            this.labelPocetak.Size = new Size(97, 15);
+            this.labelPocetak.Text = "Početak iznajme:";
+
+            // dateTimePickerPocetak
+            this.dateTimePickerPocetak.CustomFormat = "dd.MM.yyyy HH:mm";
+            this.dateTimePickerPocetak.Format = DateTimePickerFormat.Custom;
+            this.dateTimePickerPocetak.Location = new Point(12, 143);
+            this.dateTimePickerPocetak.Name = "dateTimePickerPocetak";
+            this.dateTimePickerPocetak.Size = new Size(150, 23);
+            this.dateTimePickerPocetak.ValueChanged += new EventHandler(this.dateTimePickerPocetak_ValueChanged);
+
+            // labelKraj
+            this.labelKraj.AutoSize = true;
+            this.labelKraj.Location = new Point(12, 180);
+            this.labelKraj.Name = "labelKraj";
+            this.labelKraj.Size = new Size(81, 15);
+            this.labelKraj.Text = "Kraj iznajme:";
+
+            // dateTimePickerKraj
+            this.dateTimePickerKraj.CustomFormat = "dd.MM.yyyy HH:mm";
+            this.dateTimePickerKraj.Format = DateTimePickerFormat.Custom;
+            this.dateTimePickerKraj.Location = new Point(12, 198);
+            this.dateTimePickerKraj.Name = "dateTimePickerKraj";
+            this.dateTimePickerKraj.Size = new Size(150, 23);
+            this.dateTimePickerKraj.ValueChanged += new EventHandler(this.dateTimePickerKraj_ValueChanged);
+
+            // labelUkupnaCena
+            this.labelUkupnaCena.AutoSize = true;
+            this.labelUkupnaCena.Font = new Font("Segoe UI", 12F, FontStyle.Bold, GraphicsUnit.Point);
+            this.labelUkupnaCena.ForeColor = Color.DarkGreen;
+            this.labelUkupnaCena.Location = new Point(12, 235);
+            this.labelUkupnaCena.Name = "labelUkupnaCena";
+            this.labelUkupnaCena.Size = new Size(108, 21);
+            this.labelUkupnaCena.Text = "Ukupna cena";
+
+            // buttonSacuvaj
+            this.buttonSacuvaj.BackColor = Color.LightGreen;
+            this.buttonSacuvaj.Location = new Point(12, 280);
+            this.buttonSacuvaj.Name = "buttonSacuvaj";
+            this.buttonSacuvaj.Size = new Size(100, 30);
+            this.buttonSacuvaj.Text = "Sačuvaj";
+            this.buttonSacuvaj.UseVisualStyleBackColor = false;
+            this.buttonSacuvaj.Click += new EventHandler(this.buttonSacuvaj_Click);
+
+            // buttonOtkazi
+            this.buttonOtkazi.BackColor = Color.LightCoral;
+            this.buttonOtkazi.Location = new Point(130, 280);
+            this.buttonOtkazi.Name = "buttonOtkazi";
+            this.buttonOtkazi.Size = new Size(100, 30);
+            this.buttonOtkazi.Text = "Otkaži";
+            this.buttonOtkazi.UseVisualStyleBackColor = false;
+            this.buttonOtkazi.Click += new EventHandler(this.buttonOtkazi_Click);
+
+            // FormIzmeniRezervaciju
+            this.AutoScaleDimensions = new SizeF(7F, 15F);
+            this.AutoScaleMode = AutoScaleMode.Font;
+            this.ClientSize = new Size(350, 330);
+            this.Controls.Add(this.buttonOtkazi);
+            this.Controls.Add(this.buttonSacuvaj);
+            this.Controls.Add(this.labelUkupnaCena);
+            this.Controls.Add(this.dateTimePickerKraj);
+            this.Controls.Add(this.labelKraj);
+            this.Controls.Add(this.dateTimePickerPocetak);
+            this.Controls.Add(this.labelPocetak);
+            this.Controls.Add(this.comboBoxKlijent);
+            this.Controls.Add(this.labelKlijent);
+            this.Controls.Add(this.comboBoxVozilo);
+            this.Controls.Add(this.labelVozilo);
+            this.FormBorderStyle = FormBorderStyle.FixedDialog;
+            this.MaximizeBox = false;
+            this.MinimizeBox = false;
+            this.Name = "FormIzmeniRezervaciju";
+            this.StartPosition = FormStartPosition.CenterParent;
+            this.Text = "Izmeni rezervaciju";
+            this.Load += new EventHandler(this.FormIzmeniRezervaciju_Load);
+            this.ResumeLayout(false);
+            this.PerformLayout();
+        }
+
+        private Label labelVozilo;
+        private ComboBox comboBoxVozilo;
+        private Label labelKlijent;
+        private ComboBox comboBoxKlijent;
+        private Label labelPocetak;
+        private DateTimePicker dateTimePickerPocetak;
+        private Label labelKraj;
+        private DateTimePicker dateTimePickerKraj;
+        private Label labelUkupnaCena;
+        private Button buttonSacuvaj;
+        private Button buttonOtkazi;
+
+        private void FormIzmeniRezervaciju_Load(object sender, EventArgs e)
+        {
+            UcitajVozila();
+            UcitajKlijente();
+            UcitajPodatke();
+            IzracunajCenu();
+        }
+
+        private void UcitajVozila()
+        {
+            vozila = dbHelper.GetVozila();
+            comboBoxVozilo.DataSource = vozila;
+            comboBoxVozilo.DisplayMember = "ToString";
+            comboBoxVozilo.ValueMember = "IdVozila";
+        }
+
+        private void UcitajKlijente()
+        {
+            klijenti = dbHelper.GetKlijenti();
+            comboBoxKlijent.DataSource = klijenti;
+            comboBoxKlijent.DisplayMember = "ToString";
+            comboBoxKlijent.ValueMember = "IdKlijenta";
+        }
+
+        private void UcitajPodatke()
+        {
+            // Set current values
+            comboBoxVozilo.SelectedValue = rezervacija.IdVozila;
+            comboBoxKlijent.SelectedValue = rezervacija.IdKlijenta;
+            dateTimePickerPocetak.Value = rezervacija.DatumVremePocetka;
+            dateTimePickerKraj.Value = rezervacija.DatumVremeKraja;
+        }
+
+        private void IzracunajCenu()
+        {
+            if (comboBoxVozilo.SelectedItem is Vozilo selectedVozilo)
+            {
+                if (dateTimePickerKraj.Value <= dateTimePickerPocetak.Value)
+                {
+                    labelUkupnaCena.Text = "Ukupna cena: Neispravno vreme";
+                    labelUkupnaCena.ForeColor = Color.Red;
+                    return;
+                }
+
+                TimeSpan razlika = dateTimePickerKraj.Value - dateTimePickerPocetak.Value;
+                double sati = razlika.TotalHours;
+                decimal ukupnaCena = (decimal)sati * selectedVozilo.CenaPoSatu;
+
+                labelUkupnaCena.Text = $"Ukupna cena: {ukupnaCena:C2} ({sati:F1}h)";
+                labelUkupnaCena.ForeColor = Color.DarkGreen;
+            }
+        }
+
+        private void comboBoxVozilo_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            IzracunajCenu();
+        }
+
+        private void dateTimePickerPocetak_ValueChanged(object sender, EventArgs e)
+        {
+            if (dateTimePickerKraj.Value <= dateTimePickerPocetak.Value)
+            {
+                dateTimePickerKraj.Value = dateTimePickerPocetak.Value.AddHours(1);
+            }
+            IzracunajCenu();
+        }
+
+        private void dateTimePickerKraj_ValueChanged(object sender, EventArgs e)
+        {
+            if (dateTimePickerKraj.Value <= dateTimePickerPocetak.Value)
+            {
+                dateTimePickerKraj.Value = dateTimePickerPocetak.Value.AddHours(1);
+            }
+            IzracunajCenu();
+        }
+
+        private void buttonSacuvaj_Click(object sender, EventArgs e)
+        {
+            if (comboBoxVozilo.SelectedItem == null || comboBoxKlijent.SelectedItem == null)
+            {
+                MessageBox.Show("Molim izaberite vozilo i klijenta.", "Validacija", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (dateTimePickerKraj.Value <= dateTimePickerPocetak.Value)
+            {
+                MessageBox.Show("Kraj rezervacije mora biti posle početka.", "Validacija", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            var selectedVozilo = (Vozilo)comboBoxVozilo.SelectedItem;
+            TimeSpan razlika = dateTimePickerKraj.Value - dateTimePickerPocetak.Value;
+            decimal ukupnaCena = (decimal)razlika.TotalHours * selectedVozilo.CenaPoSatu;
+
+            // Update reservation data
+            rezervacija.IdVozila = selectedVozilo.IdVozila;
+            rezervacija.IdKlijenta = ((Klijent)comboBoxKlijent.SelectedItem).IdKlijenta;
+            rezervacija.DatumVremePocetka = dateTimePickerPocetak.Value;
+            rezervacija.DatumVremeKraja = dateTimePickerKraj.Value;
+            rezervacija.Cena = ukupnaCena;
+
+            if (dbHelper.IzmeniRezervaciju(rezervacija))
+            {
+                MessageBox.Show("Rezervacija je uspešno izmenjena!", "Uspeh", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                this.DialogResult = DialogResult.OK;
+                this.Close();
+            }
+        }
+
+        private void buttonOtkazi_Click(object sender, EventArgs e)
+        {
+            this.DialogResult = DialogResult.Cancel;
+            this.Close();
+        }
+    }
+}

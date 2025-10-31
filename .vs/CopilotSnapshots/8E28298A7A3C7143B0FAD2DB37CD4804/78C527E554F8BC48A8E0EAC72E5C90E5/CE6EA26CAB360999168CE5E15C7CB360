@@ -1,0 +1,283 @@
+﻿using Projekat2.Data;
+using Projekat2.Models;
+
+namespace Projekat2
+{
+    public partial class FormIzvestaji : Form
+    {
+        private DatabaseHelper dbHelper;
+
+        public FormIzvestaji()
+        {
+            InitializeComponent();
+            dbHelper = new DatabaseHelper();
+        }
+
+        private void InitializeComponent()
+        {
+            this.tabControlIzvestaji = new TabControl();
+            this.tabPageRezervacije = new TabPage();
+            this.tabPageStatistike = new TabPage();
+            this.labelDatumOd = new Label();
+            this.dateTimePickerOd = new DateTimePicker();
+            this.labelDatumDo = new Label();
+            this.dateTimePickerDo = new DateTimePicker();
+            this.buttonGenerisjIzvestaj = new Button();
+            this.dataGridViewIzvestaj = new DataGridView();
+            this.labelUkupno = new Label();
+            this.chartStatistike = new System.Windows.Forms.DataVisualization.Charting.Chart();
+            this.buttonGenerisiGrafik = new Button();
+            this.listBoxStatistike = new ListBox();
+            this.buttonZatvori = new Button();
+            
+            this.tabControlIzvestaji.SuspendLayout();
+            this.tabPageRezervacije.SuspendLayout();
+            this.tabPageStatistike.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.dataGridViewIzvestaj)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.chartStatistike)).BeginInit();
+            this.SuspendLayout();
+
+            // tabControlIzvestaji
+            this.tabControlIzvestaji.Controls.Add(this.tabPageRezervacije);
+            this.tabControlIzvestaji.Controls.Add(this.tabPageStatistike);
+            this.tabControlIzvestaji.Location = new Point(12, 12);
+            this.tabControlIzvestaji.Name = "tabControlIzvestaji";
+            this.tabControlIzvestaji.SelectedIndex = 0;
+            this.tabControlIzvestaji.Size = new Size(900, 500);
+
+            // tabPageRezervacije
+            this.tabPageRezervacije.Controls.Add(this.labelUkupno);
+            this.tabPageRezervacije.Controls.Add(this.dataGridViewIzvestaj);
+            this.tabPageRezervacije.Controls.Add(this.buttonGenerisjIzvestaj);
+            this.tabPageRezervacije.Controls.Add(this.dateTimePickerDo);
+            this.tabPageRezervacije.Controls.Add(this.labelDatumDo);
+            this.tabPageRezervacije.Controls.Add(this.dateTimePickerOd);
+            this.tabPageRezervacije.Controls.Add(this.labelDatumOd);
+            this.tabPageRezervacije.Location = new Point(4, 24);
+            this.tabPageRezervacije.Name = "tabPageRezervacije";
+            this.tabPageRezervacije.Padding = new Padding(3);
+            this.tabPageRezervacije.Size = new Size(892, 472);
+            this.tabPageRezervacije.Text = "Izveštaj rezervacija";
+            this.tabPageRezervacije.UseVisualStyleBackColor = true;
+
+            // labelDatumOd
+            this.labelDatumOd.AutoSize = true;
+            this.labelDatumOd.Location = new Point(6, 15);
+            this.labelDatumOd.Name = "labelDatumOd";
+            this.labelDatumOd.Size = new Size(21, 15);
+            this.labelDatumOd.Text = "Od:";
+
+            // dateTimePickerOd
+            this.dateTimePickerOd.CustomFormat = "dd.MM.yyyy";
+            this.dateTimePickerOd.Format = DateTimePickerFormat.Custom;
+            this.dateTimePickerOd.Location = new Point(33, 11);
+            this.dateTimePickerOd.Name = "dateTimePickerOd";
+            this.dateTimePickerOd.Size = new Size(100, 23);
+
+            // labelDatumDo
+            this.labelDatumDo.AutoSize = true;
+            this.labelDatumDo.Location = new Point(150, 15);
+            this.labelDatumDo.Name = "labelDatumDo";
+            this.labelDatumDo.Size = new Size(21, 15);
+            this.labelDatumDo.Text = "Do:";
+
+            // dateTimePickerDo
+            this.dateTimePickerDo.CustomFormat = "dd.MM.yyyy";
+            this.dateTimePickerDo.Format = DateTimePickerFormat.Custom;
+            this.dateTimePickerDo.Location = new Point(177, 11);
+            this.dateTimePickerDo.Name = "dateTimePickerDo";
+            this.dateTimePickerDo.Size = new Size(100, 23);
+
+            // buttonGenerisjIzvestaj
+            this.buttonGenerisjIzvestaj.BackColor = Color.LightBlue;
+            this.buttonGenerisjIzvestaj.Location = new Point(300, 11);
+            this.buttonGenerisjIzvestaj.Name = "buttonGenerisjIzvestaj";
+            this.buttonGenerisjIzvestaj.Size = new Size(120, 23);
+            this.buttonGenerisjIzvestaj.Text = "Generiši izveštaj";
+            this.buttonGenerisjIzvestaj.UseVisualStyleBackColor = false;
+            this.buttonGenerisjIzvestaj.Click += new EventHandler(this.buttonGenerisjIzvestaj_Click);
+
+            // dataGridViewIzvestaj
+            this.dataGridViewIzvestaj.AllowUserToAddRows = false;
+            this.dataGridViewIzvestaj.AllowUserToDeleteRows = false;
+            this.dataGridViewIzvestaj.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            this.dataGridViewIzvestaj.Location = new Point(6, 50);
+            this.dataGridViewIzvestaj.Name = "dataGridViewIzvestaj";
+            this.dataGridViewIzvestaj.ReadOnly = true;
+            this.dataGridViewIzvestaj.Size = new Size(880, 380);
+
+            // labelUkupno
+            this.labelUkupno.AutoSize = true;
+            this.labelUkupno.Font = new Font("Segoe UI", 12F, FontStyle.Bold, GraphicsUnit.Point);
+            this.labelUkupno.ForeColor = Color.DarkGreen;
+            this.labelUkupno.Location = new Point(6, 440);
+            this.labelUkupno.Name = "labelUkupno";
+            this.labelUkupno.Size = new Size(100, 21);
+            this.labelUkupno.Text = "Ukupno: 0 RSD";
+
+            // tabPageStatistike
+            this.tabPageStatistike.Controls.Add(this.listBoxStatistike);
+            this.tabPageStatistike.Controls.Add(this.buttonGenerisiGrafik);
+            this.tabPageStatistike.Controls.Add(this.chartStatistike);
+            this.tabPageStatistike.Location = new Point(4, 24);
+            this.tabPageStatistike.Name = "tabPageStatistike";
+            this.tabPageStatistike.Padding = new Padding(3);
+            this.tabPageStatistike.Size = new Size(892, 472);
+            this.tabPageStatistike.Text = "Statistike po kategorijama";
+            this.tabPageStatistike.UseVisualStyleBackColor = true;
+
+            // buttonGenerisiGrafik
+            this.buttonGenerisiGrafik.BackColor = Color.LightGreen;
+            this.buttonGenerisiGrafik.Location = new Point(6, 6);
+            this.buttonGenerisiGrafik.Name = "buttonGenerisiGrafik";
+            this.buttonGenerisiGrafik.Size = new Size(120, 30);
+            this.buttonGenerisiGrafik.Text = "Generiši grafik";
+            this.buttonGenerisiGrafik.UseVisualStyleBackColor = false;
+            this.buttonGenerisiGrafik.Click += new EventHandler(this.buttonGenerisiGrafik_Click);
+
+            // chartStatistike
+            this.chartStatistike.Location = new Point(6, 50);
+            this.chartStatistike.Name = "chartStatistike";
+            this.chartStatistike.Size = new Size(600, 400);
+
+            // listBoxStatistike
+            this.listBoxStatistike.FormattingEnabled = true;
+            this.listBoxStatistike.ItemHeight = 15;
+            this.listBoxStatistike.Location = new Point(620, 50);
+            this.listBoxStatistike.Name = "listBoxStatistike";
+            this.listBoxStatistike.Size = new Size(250, 400);
+
+            // buttonZatvori
+            this.buttonZatvori.Location = new Point(837, 530);
+            this.buttonZatvori.Name = "buttonZatvori";
+            this.buttonZatvori.Size = new Size(75, 23);
+            this.buttonZatvori.Text = "Zatvori";
+            this.buttonZatvori.UseVisualStyleBackColor = true;
+            this.buttonZatvori.Click += new EventHandler(this.buttonZatvori_Click);
+
+            // FormIzvestaji
+            this.AutoScaleDimensions = new SizeF(7F, 15F);
+            this.AutoScaleMode = AutoScaleMode.Font;
+            this.ClientSize = new Size(924, 565);
+            this.Controls.Add(this.buttonZatvori);
+            this.Controls.Add(this.tabControlIzvestaji);
+            this.Name = "FormIzvestaji";
+            this.StartPosition = FormStartPosition.CenterScreen;
+            this.Text = "Izveštaji";
+            this.Load += new EventHandler(this.FormIzvestaji_Load);
+            
+            this.tabControlIzvestaji.ResumeLayout(false);
+            this.tabPageRezervacije.ResumeLayout(false);
+            this.tabPageRezervacije.PerformLayout();
+            this.tabPageStatistike.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)(this.dataGridViewIzvestaj)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.chartStatistike)).EndInit();
+            this.ResumeLayout(false);
+        }
+
+        private TabControl tabControlIzvestaji;
+        private TabPage tabPageRezervacije;
+        private TabPage tabPageStatistike;
+        private Label labelDatumOd;
+        private DateTimePicker dateTimePickerOd;
+        private Label labelDatumDo;
+        private DateTimePicker dateTimePickerDo;
+        private Button buttonGenerisjIzvestaj;
+        private DataGridView dataGridViewIzvestaj;
+        private Label labelUkupno;
+        private System.Windows.Forms.DataVisualization.Charting.Chart chartStatistike;
+        private Button buttonGenerisiGrafik;
+        private ListBox listBoxStatistike;
+        private Button buttonZatvori;
+
+        private void FormIzvestaji_Load(object sender, EventArgs e)
+        {
+            // Set default date range (current month)
+            dateTimePickerOd.Value = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
+            dateTimePickerDo.Value = dateTimePickerOd.Value.AddMonths(1).AddDays(-1);
+
+            // Initialize chart
+            chartStatistike.Series.Clear();
+            chartStatistike.ChartAreas.Clear();
+            chartStatistike.ChartAreas.Add("MainArea");
+        }
+
+        private void buttonGenerisjIzvestaj_Click(object sender, EventArgs e)
+        {
+            var rezervacije = dbHelper.GetRezervacije(dateTimePickerOd.Value, dateTimePickerDo.Value);
+            
+            dataGridViewIzvestaj.DataSource = null;
+            dataGridViewIzvestaj.DataSource = rezervacije;
+
+            if (dataGridViewIzvestaj.Columns.Count > 0)
+            {
+                dataGridViewIzvestaj.Columns["IdRezervacije"].Visible = false;
+                dataGridViewIzvestaj.Columns["IdVozila"].Visible = false;
+                dataGridViewIzvestaj.Columns["IdKlijenta"].Visible = false;
+                dataGridViewIzvestaj.Columns["VoziloNaziv"].HeaderText = "Vozilo";
+                dataGridViewIzvestaj.Columns["KlijentImePrezime"].HeaderText = "Klijent";
+                dataGridViewIzvestaj.Columns["KategorijaNaziv"].HeaderText = "Kategorija";
+                dataGridViewIzvestaj.Columns["DatumVremePocetka"].HeaderText = "Početak";
+                dataGridViewIzvestaj.Columns["DatumVremeKraja"].HeaderText = "Kraj";
+                dataGridViewIzvestaj.Columns["Cena"].HeaderText = "Cena";
+                
+                // Format columns
+                dataGridViewIzvestaj.Columns["DatumVremePocetka"].DefaultCellStyle.Format = "dd.MM.yyyy HH:mm";
+                dataGridViewIzvestaj.Columns["DatumVremeKraja"].DefaultCellStyle.Format = "dd.MM.yyyy HH:mm";
+                dataGridViewIzvestaj.Columns["Cena"].DefaultCellStyle.Format = "C2";
+            }
+
+            // Calculate total
+            decimal ukupnaCena = rezervacije.Sum(r => r.Cena);
+            labelUkupno.Text = $"Ukupno: {ukupnaCena:C2} ({rezervacije.Count} rezervacija)";
+        }
+
+        private void buttonGenerisiGrafik_Click(object sender, EventArgs e)
+        {
+            var statistike = dbHelper.GetRezervacijePoKategorijama();
+            
+            // Clear previous data
+            chartStatistike.Series.Clear();
+            listBoxStatistike.Items.Clear();
+
+            if (statistike.Count == 0)
+            {
+                MessageBox.Show("Nema podataka za prikaz statistika.", "Informacija", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            // Add pie chart series
+            var series = chartStatistike.Series.Add("Rezervacije po kategorijama");
+            series.ChartType = System.Windows.Forms.DataVisualization.Charting.SeriesChartType.Pie;
+
+            int ukupno = statistike.Values.Sum();
+            int i = 0;
+            var colors = new Color[] { Color.Red, Color.Blue, Color.Green, Color.Orange, Color.Purple, Color.Yellow, Color.Pink };
+
+            foreach (var kvp in statistike.OrderByDescending(x => x.Value))
+            {
+                string kategorija = kvp.Key;
+                int brojRezervacija = kvp.Value;
+                double procenat = ukupno > 0 ? (double)brojRezervacija / ukupno * 100 : 0;
+
+                // Add to chart
+                var point = series.Points.AddXY(kategorija, brojRezervacija);
+                series.Points[point].Color = colors[i % colors.Length];
+                series.Points[point].Label = $"{kategorija}\n{brojRezervacija} ({procenat:F1}%)";
+
+                // Add to list
+                listBoxStatistike.Items.Add($"{kategorija}: {brojRezervacija} rezervacija ({procenat:F1}%)");
+
+                i++;
+            }
+
+            chartStatistike.Titles.Clear();
+            chartStatistike.Titles.Add("Rezervacije po kategorijama vozila");
+        }
+
+        private void buttonZatvori_Click(object sender, EventArgs e)
+        {
+            this.Close();
+        }
+    }
+}

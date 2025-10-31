@@ -1,0 +1,67 @@
+﻿using System;
+using System.Windows.Forms;
+using Projekat2.Data;
+
+namespace Projekat2
+{
+    internal static class Program
+    {
+        /// <summary>
+        ///  The main entry point for the application.
+        /// </summary>
+        [STAThread]
+        static void Main(string[] args)
+        {
+            // Check for simple database test (without GUI)
+            if (args.Length > 0 && args[0] == "--simple-test")
+            {
+                try
+                {
+                    SimpleDatabaseTest.TestDirectConnection();
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Greška: {ex.Message}");
+                }
+                
+                Console.WriteLine("\nPritisnite Enter za zatvaranje...");
+                Console.ReadLine();
+                return;
+            }
+            
+            // To customize application configuration such as set high DPI settings or default font,
+            // see https://aka.ms/applicationconfiguration.
+            ApplicationConfiguration.Initialize();
+            
+            // Check if running database test
+            if (args.Length > 0 && args[0] == "--test-db")
+            {
+                // Allocate console for GUI application
+                AllocConsole();
+                
+                Console.WriteLine("=== RENT A CAR DATABASE TEST ===");
+                Console.WriteLine();
+                
+                try
+                {
+                    // Use the improved DatabaseTest class
+                    DatabaseTest.TestDatabaseConnection();
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"KRITIČNA GREŠKA: {ex.Message}");
+                    Console.WriteLine($"Details: {ex}");
+                }
+                
+                Console.WriteLine("\nPritisnite bilo koji taster za zatvaranje...");
+                Console.ReadKey();
+                return;
+            }
+            
+            Application.Run(new Form1());
+        }
+        
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+        private static extern bool AllocConsole();
+    }
+}

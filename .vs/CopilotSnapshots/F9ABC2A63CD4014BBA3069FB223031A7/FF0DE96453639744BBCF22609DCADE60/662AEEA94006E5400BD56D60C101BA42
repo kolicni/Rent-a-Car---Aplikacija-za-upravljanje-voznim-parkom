@@ -1,0 +1,180 @@
+﻿using System;
+using System.IO;
+using System.Data.OleDb;
+
+namespace Projekat2
+{
+    public static class SimpleDatabaseTest
+    {
+        public static void TestDirectConnection()
+        {
+            Console.WriteLine("=== DIREKTAN TEST KONEKCIJE SA BAZOM ===");
+            Console.WriteLine();
+
+            // Simuliraj Application.StartupPath za konzolu
+            string currentDir = Directory.GetCurrentDirectory();
+            Console.WriteLine($"Current Directory: {currentDir}");
+            
+            // Test različite putanje
+            string[] possiblePaths = {
+                Path.Combine(currentDir, "RentACarDB.accdb"),
+                Path.Combine(currentDir, "..\\..\\..\\RentACarDB.accdb"),
+                Path.Combine(currentDir, "..\\RentACarDB.accdb"),
+                Path.Combine(currentDir, "..\\..\\RentACarDB.accdb")
+            };
+
+            string foundPath = null;
+            
+            Console.WriteLine("Tražim bazu podataka na sledećim lokacijama:");
+            for (int i = 0; i < possiblePaths.Length; i++)
+            {
+                string testPath = possiblePaths[i];
+                string fullPath = Path.GetFullPath(testPath);
+                bool exists = File.Exists(testPath);
+                
+                Console.WriteLine($"{i+1}. {fullPath} - {(exists ? "✓ PRONAĐENA" : "❌ Ne postoji")}");
+                
+                if (exists && foundPath == null)
+                {
+                    foundPath = testPath;
+                }
+            }
+
+            Console.WriteLine();
+
+            if (foundPath == null)
+            {
+                Console.WriteLine("❌ GREŠKA: RentACarDB.accdb datoteka nije pronađena ni na jednoj lokaciji!");
+                Console.WriteLine();
+                
+                // Search for any .accdb files
+                Console.WriteLine("Tražim bilo koje .accdb datoteke...");
+                SearchForAccdbFiles(currentDir);
+                string parentDir = Path.GetDirectoryName(currentDir);
+                if (parentDir != null)
+                {
+                    SearchForAccdbFiles(parentDir);
+                    string grandParent = Path.GetDirectoryName(parentDir);
+                    if (grandParent != null)
+                    {
+                        SearchForAccdbFiles(grandParent);
+                    }
+                }
+                return;
+            }
+
+            Console.WriteLine($"✓ Koristiću bazu: {Path.GetFullPath(foundPath)}");
+            
+            // Test file info
+            try
+            {
+                var fileInfo = new FileInfo(foundPath);
+                Console.WriteLine($"✓ Veličina datoteke: {fileInfo.Length:N0} bytes");
+                Console.WriteLine($"✓ Poslednja izmena: {fileInfo.LastWriteTime}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"⚠ Greška pri čitanju file info: {ex.Message}");
+            }
+
+            Console.WriteLine();
+
+            // Test database connection
+            string connectionString = $@"Provider=Microsoft.ACE.OLEDB.12.0;Data Source={foundPath};Persist Security Info=False;";
+            
+            Console.WriteLine("Testiram konekciju sa bazom...");
+            try
+            {
+                using (var connection = new OleDbConnection(connectionString))
+                {
+                    connection.Open();
+                    Console.WriteLine("✓ Konekcija USPEŠNA!");
+                    
+                    // Test tables
+                    string[] tables = { "Kategorija", "Vozilo", "Klijent", "Rezervacija" };
+                    
+                    Console.WriteLine("\nTestiram tabele:");
+                    foreach (string table in tables)
+                    {
+                        try
+                        {
+                            string query = $"SELECT COUNT(*) FROM [{table}]";
+                            using (var command = new OleDbCommand(query, connection))
+                            {
+                                object result = command.ExecuteScalar();
+                                int count = Convert.ToInt32(result);
+                                Console.WriteLine($"✓ Tabela '{table}': {count} zapisa");
+                            }
+                        }
+                        catch (Exception tableEx)
+                        {
+                            Console.WriteLine($"❌ Tabela '{table}': {tableEx.Message}");
+                        }
+                    }
+                    
+                    // Test sample data
+                    Console.WriteLine("\nTestiram čitanje podataka:");
+                    try
+                    {
+                        string query = "SELECT TOP 3 naziv, opis FROM Kategorija";
+                        using (var command = new OleDbCommand(query, connection))
+                        using (var reader = command.ExecuteReader())
+                        {
+                            Console.WriteLine("Kategorije:");
+                            while (reader.Read())
+                            {
+                                string naziv = reader["naziv"]?.ToString() ?? "N/A";
+                                string opis = reader["opis"]?.ToString() ?? "N/A";
+                                Console.WriteLine($"  - {naziv}: {opis}");
+                            }
+                        }
+                    }
+                    catch (Exception dataEx)
+                    {
+                        Console.WriteLine($"❌ Greška pri čitanju podataka: {dataEx.Message}");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"❌ GREŠKA PRI KONEKCIJI: {ex.Message}");
+                Console.WriteLine();
+                Console.WriteLine("MOGUĆI UZROCI:");
+                Console.WriteLine("1. Microsoft Access Database Engine nije instaliran");
+                Console.WriteLine("2. 32-bit/64-bit nekompatibilnost");
+                Console.WriteLine("3. Datoteka je oštećena");
+                Console.WriteLine("4. Nedostaju dozvole");
+                Console.WriteLine();
+                Console.WriteLine("REŠENJE:");
+                Console.WriteLine("Instalirajte Microsoft Access Database Engine 2016:");
+                Console.WriteLine("https://www.microsoft.com/en-us/download/details.aspx?id=54920");
+            }
+
+            Console.WriteLine();
+            Console.WriteLine("=== KRAJ TESTA ===");
+        }
+
+        private static void SearchForAccdbFiles(string directory)
+        {
+            try
+            {
+                if (!Directory.Exists(directory)) return;
+                
+                var files = Directory.GetFiles(directory, "*.accdb");
+                if (files.Length > 0)
+                {
+                    Console.WriteLine($"\n🔍 Pronašao .accdb datoteke u: {directory}");
+                    foreach (var file in files)
+                    {
+                        var info = new FileInfo(file);
+                        Console.WriteLine($"   - {Path.GetFileName(file)} ({info.Length:N0} bytes)");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"⚠ Greška pri pretrazi {directory}: {ex.Message}");
+            }
+        }
+    }
+}

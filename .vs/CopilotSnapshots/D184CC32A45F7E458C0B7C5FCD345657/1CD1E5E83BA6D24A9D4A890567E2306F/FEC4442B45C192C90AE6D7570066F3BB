@@ -1,0 +1,153 @@
+﻿using Microsoft.Data.Sqlite;
+using Projekat2.Models;
+
+namespace Projekat2.Data
+{
+    public class SqliteDatabaseHelper
+    {
+        private readonly string connectionString;
+
+        public SqliteDatabaseHelper()
+        {
+            string dbPath = Path.Combine(Application.StartupPath, "RentACarDB.db");
+            connectionString = $"Data Source={dbPath}";
+        }
+
+        public bool InitializeDatabase()
+        {
+            try
+            {
+                using var connection = new SqliteConnection(connectionString);
+                connection.Open();
+
+                // Create tables
+                CreateTables(connection);
+                
+                // Add sample data
+                AddSampleData(connection);
+                
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"SQLite initialization error: {ex.Message}");
+                return false;
+            }
+        }
+
+        private void CreateTables(SqliteConnection connection)
+        {
+            var createTablesScript = @"
+                CREATE TABLE IF NOT EXISTS Kategorija (
+                    id_kategorije INTEGER PRIMARY KEY AUTOINCREMENT,
+                    naziv TEXT NOT NULL,
+                    opis TEXT
+                );
+
+                CREATE TABLE IF NOT EXISTS Vozilo (
+                    id_vozila INTEGER PRIMARY KEY AUTOINCREMENT,
+                    id_kategorije INTEGER NOT NULL,
+                    naziv TEXT NOT NULL,
+                    marka TEXT NOT NULL,
+                    model TEXT NOT NULL,
+                    godina_proizvodnje INTEGER NOT NULL,
+                    cena_po_satu REAL NOT NULL,
+                    FOREIGN KEY (id_kategorije) REFERENCES Kategorija (id_kategorije)
+                );
+
+                CREATE TABLE IF NOT EXISTS Klijent (
+                    id_klijenta INTEGER PRIMARY KEY AUTOINCREMENT,
+                    ime TEXT NOT NULL,
+                    prezime TEXT NOT NULL,
+                    adresa TEXT,
+                    telefon TEXT,
+                    vozacka_kategorija TEXT
+                );
+
+                CREATE TABLE IF NOT EXISTS Rezervacija (
+                    id_rezervacije INTEGER PRIMARY KEY AUTOINCREMENT,
+                    id_vozila INTEGER NOT NULL,
+                    id_klijenta INTEGER NOT NULL,
+                    datumVreme_pocetka TEXT NOT NULL,
+                    datumVreme_kraja TEXT NOT NULL,
+                    cena REAL NOT NULL,
+                    FOREIGN KEY (id_vozila) REFERENCES Vozilo (id_vozila),
+                    FOREIGN KEY (id_klijenta) REFERENCES Klijent (id_klijenta)
+                );
+            ";
+
+            using var command = new SqliteCommand(createTablesScript, connection);
+            command.ExecuteNonQuery();
+        }
+
+        private void AddSampleData(SqliteConnection connection)
+        {
+            // Check if data already exists
+            using var checkCommand = new SqliteCommand("SELECT COUNT(*) FROM Kategorija", connection);
+            if (Convert.ToInt32(checkCommand.ExecuteScalar()) > 0)
+                return; // Data already exists
+
+            var sampleDataScript = @"
+                INSERT INTO Kategorija (naziv, opis) VALUES 
+                    ('Gradski', 'Mala vozila za gradsku vožnju'),
+                    ('Srednji', 'Vozila srednje veličine'),
+                    ('Luksuzni', 'Luksuzna vozila'),
+                    ('SUV', 'Terenska vozila');
+
+                INSERT INTO Vozilo (id_kategorije, naziv, marka, model, godina_proizvodnje, cena_po_satu) VALUES 
+                    (1, 'Polo Hatchback', 'Volkswagen', 'Polo', 2020, 15.00),
+                    (1, 'Corsa Economy', 'Opel', 'Corsa', 2019, 12.00),
+                    (2, 'Golf Comfort', 'Volkswagen', 'Golf', 2021, 20.00),
+                    (2, 'Astra Family', 'Opel', 'Astra', 2020, 18.00),
+                    (3, 'A4 Luxury', 'Audi', 'A4', 2022, 35.00),
+                    (4, 'X3 Adventure', 'BMW', 'X3', 2021, 40.00);
+
+                INSERT INTO Klijent (ime, prezime, adresa, telefon, vozacka_kategorija) VALUES 
+                    ('Marko', 'Petrović', 'Knez Mihailova 1, Beograd', '011/123-456', 'B'),
+                    ('Ana', 'Nikolić', 'Svetogorska 15, Novi Sad', '021/987-654', 'B'),
+                    ('Stefan', 'Jovanović', 'Partizanska 23, Niš', '018/555-123', 'B'),
+                    ('Milica', 'Stojanović', 'Zmaj Jovina 8, Novi Sad', '021/333-789', 'C');
+
+                INSERT INTO Rezervacija (id_vozila, id_klijenta, datumVreme_pocetka, datumVreme_kraja, cena) VALUES 
+                    (1, 1, '2024-01-15 10:00:00', '2024-01-15 14:00:00', 60.00),
+                    (3, 2, '2024-01-16 09:00:00', '2024-01-17 09:00:00', 480.00),
+                    (5, 3, '2024-01-18 12:00:00', '2024-01-18 18:00:00', 210.00);
+            ";
+
+            using var command = new SqliteCommand(sampleDataScript, connection);
+            command.ExecuteNonQuery();
+        }
+
+        public bool TestConnection()
+        {
+            try
+            {
+                using var connection = new SqliteConnection(connectionString);
+                connection.Open();
+                using var command = new SqliteCommand("SELECT 1", connection);
+                command.ExecuteScalar();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"SQLite connection test failed: {ex.Message}");
+                return false;
+            }
+        }
+
+        // This method converts our current DatabaseHelper to use SQLite as fallback
+        public static bool ConvertToSqlite()
+        {
+            try
+            {
+                var sqliteHelper = new SqliteDatabaseHelper();
+                return sqliteHelper.InitializeDatabase();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"SQLite conversion failed: {ex.Message}");
+                return false;
+            }
+        }
+    }
+}

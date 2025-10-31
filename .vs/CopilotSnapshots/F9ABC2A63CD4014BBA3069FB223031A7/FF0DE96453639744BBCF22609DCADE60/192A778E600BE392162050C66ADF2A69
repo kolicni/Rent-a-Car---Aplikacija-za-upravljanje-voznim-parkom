@@ -1,0 +1,36 @@
+﻿@echo off
+echo ========================================
+echo   RENT A CAR - BRZA PROVERA BAZE
+echo ========================================
+echo.
+
+echo Proveravam datoteku baze podataka...
+if exist "RentACarDB.accdb" (
+    echo [OK] RentACarDB.accdb prona?ena
+    for %%A in (RentACarDB.accdb) do echo     Veli?ina: %%~zA bytes
+    for %%A in (RentACarDB.accdb) do echo     Poslednja izmena: %%~tA
+) else (
+    echo [GREŠKA] RentACarDB.accdb NIJE prona?ena
+    echo.
+    echo REŠENJE:
+    echo 1. Kopirajte RentACarDB.accdb u ovaj folder
+    echo 2. Proverite ime datoteke (obratite pažnju na velika/mala slova)
+    goto end
+)
+
+echo.
+echo Pokretanje detaljnog testa baze podataka...
+echo.
+
+if exist "Projekat2.exe" (
+    Projekat2.exe --test-db
+) else (
+    echo [GREŠKA] Projekat2.exe nije prona?ena u ovom folderu
+    echo Pokrenite ovaj script iz folder gde se nalazi aplikacija
+)
+
+:end
+echo.
+echo ========================================
+echo Pritisnite bilo koji taster za zatvaranje...
+pause >nul

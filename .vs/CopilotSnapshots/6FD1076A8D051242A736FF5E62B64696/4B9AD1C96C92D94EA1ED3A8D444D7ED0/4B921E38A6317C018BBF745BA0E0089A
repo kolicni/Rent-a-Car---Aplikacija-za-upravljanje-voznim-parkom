@@ -1,0 +1,67 @@
+﻿# Rent a Car - Database Connection Guide
+
+## Opis problema i rešenja
+
+### Problem sa bazom podataka
+Aplikacija koristi Microsoft Access bazu podataka (`.accdb` format) što zahteva:
+1. **RentACarDB.accdb** datoteku u folder aplikacije 
+2. **Microsoft Access Database Engine** instaliran na sistemu
+
+### Provera konekcije sa bazom
+
+#### Na?in 1: Pokretanje aplikacije
+- Aplikacija ?e automatski testirati konekciju pri pokretanju
+- Ako baza nije dostupna, prikaza?e se upozorenje sa detaljnim instrukcijama
+
+#### Na?in 2: Command line test
+```bash
+# U folder sa .exe datotekom:
+Projekat2.exe --test-db
+```
+
+### Mogu?e greške i rešenja
+
+#### Greška: "Database file not found"
+**Uzrok:** Datoteka RentACarDB.accdb nije u istom folderu kao aplikacija
+**Rešenje:** 
+1. Kopirajte RentACarDB.accdb u folder gde se nalazi Projekat2.exe
+2. Ili proverite da li je datoteka preimenovana ili pomerena
+
+#### Greška: "Provider=Microsoft.ACE.OLEDB.12.0"
+**Uzrok:** Microsoft Access Database Engine nije instaliran
+**Rešenje:** 
+1. Instalirajte Microsoft Access Database Engine 2016 Redistributable
+2. Za 64-bit aplikacije instalirajte 64-bit verziju Engine-a
+3. Za 32-bit aplikacije instalirajte 32-bit verziju Engine-a
+
+#### Greška: "Could not load file or assembly"
+**Uzrok:** Nekompatibilnost izme?u platforme aplikacije i Database Engine-a
+**Rešenje:** 
+1. Ako je aplikacija 64-bit, instalirajte 64-bit Database Engine
+2. Ili kompajlirajte aplikaciju kao 32-bit (Any CPU ili x86)
+
+### Struktura baze podataka
+
+Baza sadrži slede?e tabele:
+- **Kategorija**: (id_kategorije, naziv, opis)
+- **Vozilo**: (id_vozila, id_kategorije, naziv, marka, model, godina_proizvodnje, cena_po_satu)  
+- **Klijent**: (id_klijenta, ime, prezime, adresa, telefon, vozacka_kategorija)
+- **Rezervacija**: (id_rezervacije, id_vozila, id_klijenta, datumVreme_pocetka, datumVreme_kraja, cena)
+
+### Testiranje funkcionalnosti
+
+Aplikacija testira:
+? Osnovnu konekciju sa bazom
+? U?itavanje kategorija
+? U?itavanje vozila sa filtriranjem
+? U?itavanje klijenata
+? U?itavanje rezervacija
+? Najpopularnije vozilo (vozilo sa najviše rezervacija)
+? Statistike po kategorijama
+
+### Problemi sa encodingom
+
+Ako vidite ?udne karaktere umesto srpskih slova:
+1. Proverite da li je Windows postavljen na srpski jezik
+2. U aplikaciji su koriš?eni Unicode karakteri za srpska slova
+3. Database Engine treba da pravilno interpretira UTF-8/Unicode karaktere

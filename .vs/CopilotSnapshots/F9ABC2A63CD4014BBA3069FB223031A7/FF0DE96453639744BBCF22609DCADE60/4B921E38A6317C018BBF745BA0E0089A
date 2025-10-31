@@ -1,0 +1,106 @@
+﻿# Rent a Car - Rešavanje problema sa Microsoft Access bazom podataka
+
+## ?? Problem sa konekcijom
+
+Ako vidite poruku: **"Ne mogu da se povežem sa bazom podataka"**, sledite ove korake:
+
+## ?? KORAK 1: Proverite datoteku baze podataka
+
+1. **Lokacija baze**: Datoteka `RentACarDB.accdb` mora biti u istom folderu kao `Projekat2.exe`
+2. **Ime datoteke**: Mora biti ta?no `RentACarDB.accdb` (obratiti pažnju na velika/mala slova)
+3. **Veli?ina datoteke**: Trebalo bi da bude bar 500KB (ne sme biti prazna)
+
+## ?? KORAK 2: Instalirajte Microsoft Access Database Engine
+
+**NAJ?EŠ?I UZROK PROBLEMA!**
+
+### Za Windows 64-bit:
+1. Idite na: https://www.microsoft.com/en-us/download/details.aspx?id=54920
+2. Downloadujte `AccessDatabaseEngine_X64.exe`
+3. Pokrenite kao Administrator
+4. Restartujte ra?unar
+
+### Za Windows 32-bit:
+1. Downloadujte `AccessDatabaseEngine.exe` 
+2. Pokrenite kao Administrator
+3. Restartujte ra?unar
+
+### Ve? imate Office?
+Ako imate Microsoft Office instaliran, možda imate problem sa kompatibilnoš?u verzija:
+- Ako imate 32-bit Office, instalirajte 32-bit Database Engine
+- Ako imate 64-bit Office, instalirajte 64-bit Database Engine
+
+## ?? KORAK 3: Testiranje
+
+```bash
+# U Command Prompt, idite u folder sa aplikacijom i pokrenite:
+Projekat2.exe --test-db
+```
+
+Ovaj test ?e vam pokazati:
+- ? Da li se datoteka baze nalazi na pravom mestu
+- ? Da li možete da se povežete sa bazom
+- ? Da li su tabele dostupne
+- ? Da li postoje podaci u tabelama
+
+## ?? ?esti problemi i rešenja
+
+### Problem: "Provider Microsoft.ACE.OLEDB.12.0 not registered"
+**Rešenje:** Instalirajte Microsoft Access Database Engine (korak 2)
+
+### Problem: "Could not find file RentACarDB.accdb"
+**Rešenje:** 
+1. Kopirajte `RentACarDB.accdb` u folder sa `.exe` datotekom
+2. Proverite da li je ime datoteke ta?no
+
+### Problem: "Unrecognized database format"
+**Rešenje:** 
+1. Datoteka je verovatno ošte?ena
+2. Nabavite ispravnu kopiju `RentACarDB.accdb` datoteke
+
+### Problem: Aplikacija je 64-bit, a Office je 32-bit
+**Rešenje 1:** Kompajlirajte aplikaciju kao 32-bit (Any CPU)
+**Rešenje 2:** Instalirajte 64-bit Database Engine
+
+## ?? Struktura baze podataka
+
+Baza sadrži slede?e tabele:
+- **Kategorija**: (id_kategorije, naziv, opis)
+- **Vozilo**: (id_vozila, id_kategorije, naziv, marka, model, godina_proizvodnje, cena_po_satu)
+- **Klijent**: (id_klijenta, ime, prezime, adresa, telefon, vozacka_kategorija)
+- **Rezervacija**: (id_rezervacije, id_vozila, id_klijenta, datumVreme_pocetka, datumVreme_kraja, cena)
+
+## ?? Dodatni saveti
+
+1. **Prava pristupa**: Proverite da aplikacija ima pravo da ?ita/piše u folder
+2. **Antivirus**: Ponekad antivirus blokira pristup .accdb datotekama
+3. **Windows Update**: Držite Windows ažuran
+4. **Više verzija .NET-a**: Ako imate više verzija .NET-a, možda treba da instalirate Database Engine za svaku
+
+## ?? Podrška
+
+Ako ništa od navedenog ne rešava problem:
+1. Pokrenite `Projekat2.exe --test-db` i sa?uvajte ispis
+2. Podelite rezultat testa sa debuging informacijama
+
+## ?? Brza provera
+
+Otvorite Command Prompt i pokrenite:
+```bash
+# Proverite da li se datoteka nalazi na pravom mestu:
+dir "RentACarDB.accdb"
+
+# Pokrenite test baze podataka:
+Projekat2.exe --test-db
+```
+
+**Uspešan test izgleda ovako:**
+```
+? Database file found at: C:\...\RentACarDB.accdb
+? Database connection opened successfully
+? Found 4 user tables in database
+? Table 'Kategorija': 4 records
+? Table 'Vozilo': 6 records
+? Table 'Klijent': 4 records
+? Table 'Rezervacija': 3 records
+? Database connection test successful

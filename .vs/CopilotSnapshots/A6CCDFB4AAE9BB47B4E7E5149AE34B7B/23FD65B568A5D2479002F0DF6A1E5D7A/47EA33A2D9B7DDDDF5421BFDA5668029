@@ -1,0 +1,183 @@
+﻿using Projekat2.Data;
+using Projekat2.Models;
+
+namespace Projekat2
+{
+    public partial class FormRezervacija : Form
+    {
+        private DatabaseHelper dbHelper;
+        private Vozilo vozilo;
+        private List<Klijent> klijenti;
+
+        public FormRezervacija(Vozilo selectedVozilo)
+        {
+            InitializeComponent();
+            dbHelper = new DatabaseHelper();
+            vozilo = selectedVozilo;
+            klijenti = new List<Klijent>();
+        }
+
+        private void FormRezervacija_Load(object sender, EventArgs e)
+        {
+            // Display vehicle information
+            labelVozilo.Text = $"Vozilo: {vozilo}";
+            labelCena.Text = $"Cena po satu: {vozilo.CenaPoSatu:C2}";
+
+            // Load clients
+            UcitajKlijente();
+
+            // Set default dates
+            dateTimePickerPocetak.Value = DateTime.Now.AddMinutes(30); // Round to next half hour
+            dateTimePickerKraj.Value = dateTimePickerPocetak.Value.AddHours(1);
+
+            // Calculate initial price
+            IzracunajCenu();
+        }
+
+        private void UcitajKlijente()
+        {
+            klijenti = dbHelper.GetKlijenti();
+            comboBoxKlijent.DataSource = klijenti;
+            comboBoxKlijent.DisplayMember = "ToString";
+            comboBoxKlijent.ValueMember = "IdKlijenta";
+
+            if (klijenti.Count == 0)
+            {
+                MessageBox.Show("Nema registrovanih klijenata. Molim dodajte klijenta pre kreiranja rezervacije.",
+                    "Informacija", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+        }
+
+        private void IzracunajCenu()
+        {
+            if (dateTimePickerKraj.Value <= dateTimePickerPocetak.Value)
+            {
+                labelUkupnaCena.Text = "Ukupna cena: Neispravno vreme";
+                labelUkupnaCena.ForeColor = Color.Red;
+                return;
+            }
+
+            TimeSpan razlika = dateTimePickerKraj.Value - dateTimePickerPocetak.Value;
+            double sati = razlika.TotalHours;
+            decimal ukupnaCena = (decimal)sati * vozilo.CenaPoSatu;
+
+            labelUkupnaCena.Text = $"Ukupna cena: {ukupnaCena:C2} ({sati:F1}h)";
+            labelUkupnaCena.ForeColor = Color.DarkGreen;
+        }
+
+        private void dateTimePickerPocetak_ValueChanged(object sender, EventArgs e)
+        {
+            // Ensure start time is not in the past
+            if (dateTimePickerPocetak.Value < DateTime.Now)
+            {
+                dateTimePickerPocetak.Value = DateTime.Now;
+            }
+
+            // Adjust end time if it's before start time
+            if (dateTimePickerKraj.Value <= dateTimePickerPocetak.Value)
+            {
+                dateTimePickerKraj.Value = dateTimePickerPocetak.Value.AddHours(1);
+            }
+
+            IzracunajCenu();
+        }
+
+        private void dateTimePickerKraj_ValueChanged(object sender, EventArgs e)
+        {
+            // Ensure end time is after start time
+            if (dateTimePickerKraj.Value <= dateTimePickerPocetak.Value)
+            {
+                dateTimePickerKraj.Value = dateTimePickerPocetak.Value.AddHours(1);
+            }
+
+            IzracunajCenu();
+        }
+
+        private void buttonSacuvaj_Click(object sender, EventArgs e)
+        {
+            if (comboBoxKlijent.SelectedItem == null)
+            {
+                MessageBox.Show("Molim izaberite klijenta.", "Validacija", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (dateTimePickerKraj.Value <= dateTimePickerPocetak.Value)
+            {
+                MessageBox.Show("Kraj rezervacije mora biti posle početka.", "Validacija", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (dateTimePickerPocetak.Value < DateTime.Now.AddMinutes(-5)) // Allow 5 minute tolerance
+            {
+                MessageBox.Show("Početak rezervacije ne može biti u prošlosti.", "Validacija", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            // Check if vehicle is available in the selected time period
+            if (!ProveriDostupnostVozila())
+            {
+                MessageBox.Show("Vozilo nije dostupno u odabranom vremenskom periodu. Molim izaberite drugi period.",
+                    "Konflikt rezervacije", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            // Calculate total price
+            TimeSpan razlika = dateTimePickerKraj.Value - dateTimePickerPocetak.Value;
+            decimal ukupnaCena = (decimal)razlika.TotalHours * vozilo.CenaPoSatu;
+
+            // Create reservation
+            var rezervacija = new Rezervacija
+            {
+                IdVozila = vozilo.IdVozila,
+                IdKlijenta = ((Klijent)comboBoxKlijent.SelectedItem).IdKlijenta,
+                DatumVremePocetka = dateTimePickerPocetak.Value,
+                DatumVremeKraja = dateTimePickerKraj.Value,
+                Cena = ukupnaCena
+            };
+
+            if (dbHelper.DodajRezervaciju(rezervacija))
+            {
+                MessageBox.Show("Rezervacija je uspešno kreirana!", "Uspeh", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                this.DialogResult = DialogResult.OK;
+                this.Close();
+            }
+        }
+
+        private bool ProveriDostupnostVozila()
+        {
+            // This is a simplified check. In a real application, you would query the database
+            // to check for conflicting reservations
+            var rezervacije = dbHelper.GetRezervacije();
+            foreach (var rezervacija in rezervacije.Where(r => r.IdVozila == vozilo.IdVozila))
+            {
+                // Check if there's an overlap
+                if (dateTimePickerPocetak.Value < rezervacija.DatumVremeKraja &&
+                    dateTimePickerKraj.Value > rezervacija.DatumVremePocetka)
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        private void buttonOtkazi_Click(object sender, EventArgs e)
+        {
+            this.DialogResult = DialogResult.Cancel;
+            this.Close();
+        }
+
+        private void buttonNoviKlijent_Click(object sender, EventArgs e)
+        {
+            var formKlijent = new FormKlijent();
+            if (formKlijent.ShowDialog() == DialogResult.OK)
+            {
+                UcitajKlijente();
+                // Select the newly added client (it should be the last one)
+                if (klijenti.Count > 0)
+                {
+                    comboBoxKlijent.SelectedIndex = klijenti.Count - 1;
+                }
+            }
+        }
+    }
+}

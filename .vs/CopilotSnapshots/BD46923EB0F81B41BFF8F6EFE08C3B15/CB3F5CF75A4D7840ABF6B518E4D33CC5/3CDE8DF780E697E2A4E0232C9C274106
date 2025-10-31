@@ -1,0 +1,44 @@
+﻿using Projekat2.Data;
+
+namespace Projekat2
+{
+    internal static class Program
+    {
+        /// <summary>
+        ///  The main entry point for the application.
+        /// </summary>
+        [STAThread]
+        static void Main(string[] args)
+        {
+            // To customize application configuration such as set high DPI settings or default font,
+            // see https://aka.ms/applicationconfiguration.
+            ApplicationConfiguration.Initialize();
+            
+            Console.WriteLine("=== RENT A CAR APLIKACIJA ===");
+            Console.WriteLine("Initializing SQLite database...");
+            
+            // Check if running database test
+            if (args.Length > 0 && args[0] == "--test-db")
+            {
+                Console.WriteLine("\nTesting database connection...");
+                try
+                {
+                    DatabaseTest.TestDatabaseConnection();
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Database test error: {ex.Message}");
+                }
+                
+                Console.WriteLine("\nPritisnite bilo koji taster za zatvaranje...");
+                Console.ReadKey();
+                return;
+            }
+            
+            Console.WriteLine("\nStarting application...");
+            Console.WriteLine("==============================\n");
+            
+            Application.Run(new Form1());
+        }
+    }
+}

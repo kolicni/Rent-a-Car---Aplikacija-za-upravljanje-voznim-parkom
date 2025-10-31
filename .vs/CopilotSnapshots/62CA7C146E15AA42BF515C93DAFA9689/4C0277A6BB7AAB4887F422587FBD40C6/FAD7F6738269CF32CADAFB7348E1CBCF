@@ -1,0 +1,515 @@
+﻿using Microsoft.Data.Sqlite;
+using Projekat2.Models;
+
+namespace Projekat2.Data
+{
+    public class DatabaseHelper
+    {
+        private readonly string connectionString;
+
+        public DatabaseHelper()
+        {
+            // Use SQLite instead of MS Access for better compatibility
+            string dbPath = Path.Combine(Application.StartupPath, "RentACarDB.db");
+            connectionString = $"Data Source={dbPath}";
+            
+            // Initialize database on first use
+            InitializeDatabase();
+        }
+
+        private void InitializeDatabase()
+        {
+            try
+            {
+                using var connection = new SqliteConnection(connectionString);
+                connection.Open();
+
+                CreateTablesIfNotExist(connection);
+                AddSampleDataIfEmpty(connection);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Database initialization error: {ex.Message}");
+            }
+        }
+
+        private void CreateTablesIfNotExist(SqliteConnection connection)
+        {
+            var createTablesScript = @"
+                CREATE TABLE IF NOT EXISTS Kategorija (
+                    id_kategorije INTEGER PRIMARY KEY AUTOINCREMENT,
+                    naziv TEXT NOT NULL,
+                    opis TEXT
+                );
+
+                CREATE TABLE IF NOT EXISTS Vozilo (
+                    id_vozila INTEGER PRIMARY KEY AUTOINCREMENT,
+                    id_kategorije INTEGER NOT NULL,
+                    naziv TEXT NOT NULL,
+                    marka TEXT NOT NULL,
+                    model TEXT NOT NULL,
+                    godina_proizvodnje INTEGER NOT NULL,
+                    cena_po_satu REAL NOT NULL,
+                    FOREIGN KEY (id_kategorije) REFERENCES Kategorija (id_kategorije)
+                );
+
+                CREATE TABLE IF NOT EXISTS Klijent (
+                    id_klijenta INTEGER PRIMARY KEY AUTOINCREMENT,
+                    ime TEXT NOT NULL,
+                    prezime TEXT NOT NULL,
+                    adresa TEXT,
+                    telefon TEXT,
+                    vozacka_kategorija TEXT
+                );
+
+                CREATE TABLE IF NOT EXISTS Rezervacija (
+                    id_rezervacije INTEGER PRIMARY KEY AUTOINCREMENT,
+                    id_vozila INTEGER NOT NULL,
+                    id_klijenta INTEGER NOT NULL,
+                    datumVreme_pocetka TEXT NOT NULL,
+                    datumVreme_kraja TEXT NOT NULL,
+                    cena REAL NOT NULL,
+                    FOREIGN KEY (id_vozila) REFERENCES Vozilo (id_vozila),
+                    FOREIGN KEY (id_klijenta) REFERENCES Klijent (id_klijenta)
+                );
+            ";
+
+            using var command = new SqliteCommand(createTablesScript, connection);
+            command.ExecuteNonQuery();
+        }
+
+        private void AddSampleDataIfEmpty(SqliteConnection connection)
+        {
+            // Check if data already exists
+            using var checkCommand = new SqliteCommand("SELECT COUNT(*) FROM Kategorija", connection);
+            if (Convert.ToInt32(checkCommand.ExecuteScalar()) > 0)
+                return; // Data already exists
+
+            var sampleDataScript = @"
+                INSERT INTO Kategorija (naziv, opis) VALUES 
+                    ('Gradski', 'Mala vozila za gradsku vožnju'),
+                    ('Srednji', 'Vozila srednje veličine'),
+                    ('Luksuzni', 'Luksuzna vozila'),
+                    ('SUV', 'Terenska vozila');
+
+                INSERT INTO Vozilo (id_kategorije, naziv, marka, model, godina_proizvodnje, cena_po_satu) VALUES 
+                    (1, 'Polo Hatchback', 'Volkswagen', 'Polo', 2020, 15.00),
+                    (1, 'Corsa Economy', 'Opel', 'Corsa', 2019, 12.00),
+                    (2, 'Golf Comfort', 'Volkswagen', 'Golf', 2021, 20.00),
+                    (2, 'Astra Family', 'Opel', 'Astra', 2020, 18.00),
+                    (3, 'A4 Luxury', 'Audi', 'A4', 2022, 35.00),
+                    (4, 'X3 Adventure', 'BMW', 'X3', 2021, 40.00);
+
+                INSERT INTO Klijent (ime, prezime, adresa, telefon, vozacka_kategorija) VALUES 
+                    ('Marko', 'Petrović', 'Knez Mihailova 1, Beograd', '011/123-456', 'B'),
+                    ('Ana', 'Nikolić', 'Svetogorska 15, Novi Sad', '021/987-654', 'B'),
+                    ('Stefan', 'Jovanović', 'Partizanska 23, Niš', '018/555-123', 'B'),
+                    ('Milica', 'Stojanović', 'Zmaj Jovina 8, Novi Sad', '021/333-789', 'C');
+
+                INSERT INTO Rezervacija (id_vozila, id_klijenta, datumVreme_pocetka, datumVreme_kraja, cena) VALUES 
+                    (1, 1, '2024-01-15 10:00:00', '2024-01-15 14:00:00', 60.00),
+                    (3, 2, '2024-01-16 09:00:00', '2024-01-17 09:00:00', 480.00),
+                    (5, 3, '2024-01-18 12:00:00', '2024-01-18 18:00:00', 210.00);
+            ";
+
+            using var command = new SqliteCommand(sampleDataScript, connection);
+            command.ExecuteNonQuery();
+        }
+
+        public bool TestConnection()
+        {
+            try
+            {
+                using var connection = new SqliteConnection(connectionString);
+                connection.Open();
+                using var command = new SqliteCommand("SELECT 1", connection);
+                command.ExecuteScalar();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Database connection failed: {ex.Message}");
+                return false;
+            }
+        }
+
+        // Kategorija methods
+        public List<Kategorija> GetKategorije()
+        {
+            var kategorije = new List<Kategorija>();
+            try
+            {
+                using var connection = new SqliteConnection(connectionString);
+                connection.Open();
+                using var command = new SqliteCommand("SELECT id_kategorije, naziv, opis FROM Kategorija ORDER BY naziv", connection);
+                using var reader = command.ExecuteReader();
+                while (reader.Read())
+                {
+                    kategorije.Add(new Kategorija
+                    {
+                        IdKategorije = Convert.ToInt32(reader["id_kategorije"]),
+                        Naziv = reader["naziv"].ToString() ?? "",
+                        Opis = reader["opis"].ToString() ?? ""
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error loading categories: {ex.Message}");
+            }
+            return kategorije;
+        }
+
+        public bool DodajKategoriju(Kategorija kategorija)
+        {
+            try
+            {
+                using var connection = new SqliteConnection(connectionString);
+                connection.Open();
+                using var command = new SqliteCommand("INSERT INTO Kategorija (naziv, opis) VALUES (@naziv, @opis)", connection);
+                command.Parameters.AddWithValue("@naziv", kategorija.Naziv);
+                command.Parameters.AddWithValue("@opis", kategorija.Opis);
+                return command.ExecuteNonQuery() > 0;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Greška pri dodavanju kategorije: {ex.Message}", "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return false;
+            }
+        }
+
+        // Vozilo methods
+        public List<Vozilo> GetVozila(int? kategorijaId = null, decimal? minCena = null, decimal? maxCena = null, DateTime? datumOd = null, DateTime? datumDo = null)
+        {
+            var vozila = new List<Vozilo>();
+            try
+            {
+                using var connection = new SqliteConnection(connectionString);
+                connection.Open();
+                
+                string query = @"SELECT v.id_vozila, v.id_kategorije, v.naziv, v.marka, v.model, v.godina_proizvodnje, v.cena_po_satu, k.naziv as kategorija_naziv 
+                               FROM Vozilo v 
+                               INNER JOIN Kategorija k ON v.id_kategorije = k.id_kategorije 
+                               WHERE 1=1";
+                var parameters = new List<SqliteParameter>();
+
+                if (kategorijaId.HasValue)
+                {
+                    query += " AND v.id_kategorije = @kategorija";
+                    parameters.Add(new SqliteParameter("@kategorija", kategorijaId.Value));
+                }
+
+                if (minCena.HasValue)
+                {
+                    query += " AND v.cena_po_satu >= @minCena";
+                    parameters.Add(new SqliteParameter("@minCena", minCena.Value));
+                }
+
+                if (maxCena.HasValue)
+                {
+                    query += " AND v.cena_po_satu <= @maxCena";
+                    parameters.Add(new SqliteParameter("@maxCena", maxCena.Value));
+                }
+
+                if (datumOd.HasValue && datumDo.HasValue)
+                {
+                    query += @" AND v.id_vozila NOT IN (
+                                   SELECT r.id_vozila FROM Rezervacija r 
+                                   WHERE (r.datumVreme_pocetka < @datumDo AND r.datumVreme_kraja > @datumOd))";
+                    parameters.Add(new SqliteParameter("@datumDo", datumDo.Value.ToString("yyyy-MM-dd HH:mm:ss")));
+                    parameters.Add(new SqliteParameter("@datumOd", datumOd.Value.ToString("yyyy-MM-dd HH:mm:ss")));
+                }
+
+                query += " ORDER BY v.marka, v.model";
+
+                using var command = new SqliteCommand(query, connection);
+                foreach (var param in parameters)
+                    command.Parameters.Add(param);
+                
+                using var reader = command.ExecuteReader();
+                while (reader.Read())
+                {
+                    vozila.Add(new Vozilo
+                    {
+                        IdVozila = Convert.ToInt32(reader["id_vozila"]),
+                        IdKategorije = Convert.ToInt32(reader["id_kategorije"]),
+                        Naziv = reader["naziv"].ToString() ?? "",
+                        Marka = reader["marka"].ToString() ?? "",
+                        Model = reader["model"].ToString() ?? "",
+                        GodinaProizvodnje = Convert.ToInt32(reader["godina_proizvodnje"]),
+                        CenaPoSatu = Convert.ToDecimal(reader["cena_po_satu"]),
+                        KategorijaNaziv = reader["kategorija_naziv"].ToString() ?? ""
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error loading vehicles: {ex.Message}");
+            }
+            return vozila;
+        }
+
+        public bool DodajVozilo(Vozilo vozilo)
+        {
+            try
+            {
+                using var connection = new SqliteConnection(connectionString);
+                connection.Open();
+                using var command = new SqliteCommand("INSERT INTO Vozilo (id_kategorije, naziv, marka, model, godina_proizvodnje, cena_po_satu) VALUES (@id_kategorije, @naziv, @marka, @model, @godina_proizvodnje, @cena_po_satu)", connection);
+                command.Parameters.AddWithValue("@id_kategorije", vozilo.IdKategorije);
+                command.Parameters.AddWithValue("@naziv", vozilo.Naziv);
+                command.Parameters.AddWithValue("@marka", vozilo.Marka);
+                command.Parameters.AddWithValue("@model", vozilo.Model);
+                command.Parameters.AddWithValue("@godina_proizvodnje", vozilo.GodinaProizvodnje);
+                command.Parameters.AddWithValue("@cena_po_satu", vozilo.CenaPoSatu);
+                return command.ExecuteNonQuery() > 0;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Greška pri dodavanju vozila: {ex.Message}", "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return false;
+            }
+        }
+
+        // Klijent methods
+        public List<Klijent> GetKlijenti()
+        {
+            var klijenti = new List<Klijent>();
+            try
+            {
+                using var connection = new SqliteConnection(connectionString);
+                connection.Open();
+                using var command = new SqliteCommand("SELECT id_klijenta, ime, prezime, adresa, telefon, vozacka_kategorija FROM Klijent ORDER BY ime, prezime", connection);
+                using var reader = command.ExecuteReader();
+                while (reader.Read())
+                {
+                    klijenti.Add(new Klijent
+                    {
+                        IdKlijenta = Convert.ToInt32(reader["id_klijenta"]),
+                        Ime = reader["ime"].ToString() ?? "",
+                        Prezime = reader["prezime"].ToString() ?? "",
+                        Adresa = reader["adresa"].ToString() ?? "",
+                        Telefon = reader["telefon"].ToString() ?? "",
+                        VozackaKategorija = reader["vozacka_kategorija"].ToString() ?? ""
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error loading clients: {ex.Message}");
+            }
+            return klijenti;
+        }
+
+        public bool DodajKlijenta(Klijent klijent)
+        {
+            try
+            {
+                using var connection = new SqliteConnection(connectionString);
+                connection.Open();
+                using var command = new SqliteCommand("INSERT INTO Klijent (ime, prezime, adresa, telefon, vozacka_kategorija) VALUES (@ime, @prezime, @adresa, @telefon, @vozacka_kategorija)", connection);
+                command.Parameters.AddWithValue("@ime", klijent.Ime);
+                command.Parameters.AddWithValue("@prezime", klijent.Prezime);
+                command.Parameters.AddWithValue("@adresa", klijent.Adresa);
+                command.Parameters.AddWithValue("@telefon", klijent.Telefon);
+                command.Parameters.AddWithValue("@vozacka_kategorija", klijent.VozackaKategorija);
+                return command.ExecuteNonQuery() > 0;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Greška pri dodavanju klijenta: {ex.Message}", "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return false;
+            }
+        }
+
+        // Rezervacija methods
+        public List<Rezervacija> GetRezervacije(DateTime? datumOd = null, DateTime? datumDo = null)
+        {
+            var rezervacije = new List<Rezervacija>();
+            try
+            {
+                using var connection = new SqliteConnection(connectionString);
+                connection.Open();
+                
+                string query = @"SELECT r.id_rezervacije, r.id_vozila, r.id_klijenta, r.datumVreme_pocetka, r.datumVreme_kraja, r.cena,
+                                       (v.marka || ' ' || v.model) as vozilo_naziv, 
+                                       (k.ime || ' ' || k.prezime) as klijent_ime_prezime,
+                                       kat.naziv as kategorija_naziv
+                               FROM ((Rezervacija r 
+                               INNER JOIN Vozilo v ON r.id_vozila = v.id_vozila)
+                               INNER JOIN Klijent k ON r.id_klijenta = k.id_klijenta)
+                               INNER JOIN Kategorija kat ON v.id_kategorije = kat.id_kategorije
+                               WHERE 1=1";
+                
+                var parameters = new List<SqliteParameter>();
+
+                if (datumOd.HasValue)
+                {
+                    query += " AND r.datumVreme_pocetka >= @datumOd";
+                    parameters.Add(new SqliteParameter("@datumOd", datumOd.Value.ToString("yyyy-MM-dd HH:mm:ss")));
+                }
+
+                if (datumDo.HasValue)
+                {
+                    query += " AND r.datumVreme_kraja <= @datumDo";
+                    parameters.Add(new SqliteParameter("@datumDo", datumDo.Value.ToString("yyyy-MM-dd HH:mm:ss")));
+                }
+
+                query += " ORDER BY r.datumVreme_pocetka DESC";
+
+                using var command = new SqliteCommand(query, connection);
+                foreach (var param in parameters)
+                    command.Parameters.Add(param);
+                
+                using var reader = command.ExecuteReader();
+                while (reader.Read())
+                {
+                    rezervacije.Add(new Rezervacija
+                    {
+                        IdRezervacije = Convert.ToInt32(reader["id_rezervacije"]),
+                        IdVozila = Convert.ToInt32(reader["id_vozila"]),
+                        IdKlijenta = Convert.ToInt32(reader["id_klijenta"]),
+                        DatumVremePocetka = DateTime.Parse(reader["datumVreme_pocetka"].ToString() ?? ""),
+                        DatumVremeKraja = DateTime.Parse(reader["datumVreme_kraja"].ToString() ?? ""),
+                        Cena = Convert.ToDecimal(reader["cena"]),
+                        VoziloNaziv = reader["vozilo_naziv"].ToString() ?? "",
+                        KlijentImePrezime = reader["klijent_ime_prezime"].ToString() ?? "",
+                        KategorijaNaziv = reader["kategorija_naziv"].ToString() ?? ""
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error loading reservations: {ex.Message}");
+            }
+            return rezervacije;
+        }
+
+        public bool DodajRezervaciju(Rezervacija rezervacija)
+        {
+            try
+            {
+                using var connection = new SqliteConnection(connectionString);
+                connection.Open();
+                using var command = new SqliteCommand("INSERT INTO Rezervacija (id_vozila, id_klijenta, datumVreme_pocetka, datumVreme_kraja, cena) VALUES (@id_vozila, @id_klijenta, @datumVreme_pocetka, @datumVreme_kraja, @cena)", connection);
+                command.Parameters.AddWithValue("@id_vozila", rezervacija.IdVozila);
+                command.Parameters.AddWithValue("@id_klijenta", rezervacija.IdKlijenta);
+                command.Parameters.AddWithValue("@datumVreme_pocetka", rezervacija.DatumVremePocetka.ToString("yyyy-MM-dd HH:mm:ss"));
+                command.Parameters.AddWithValue("@datumVreme_kraja", rezervacija.DatumVremeKraja.ToString("yyyy-MM-dd HH:mm:ss"));
+                command.Parameters.AddWithValue("@cena", rezervacija.Cena);
+                return command.ExecuteNonQuery() > 0;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Greška pri dodavanju rezervacije: {ex.Message}", "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return false;
+            }
+        }
+
+        public bool IzmeniRezervaciju(Rezervacija rezervacija)
+        {
+            try
+            {
+                using var connection = new SqliteConnection(connectionString);
+                connection.Open();
+                using var command = new SqliteCommand("UPDATE Rezervacija SET id_vozila = @id_vozila, id_klijenta = @id_klijenta, datumVreme_pocetka = @datumVreme_pocetka, datumVreme_kraja = @datumVreme_kraja, cena = @cena WHERE id_rezervacije = @id_rezervacije", connection);
+                command.Parameters.AddWithValue("@id_vozila", rezervacija.IdVozila);
+                command.Parameters.AddWithValue("@id_klijenta", rezervacija.IdKlijenta);
+                command.Parameters.AddWithValue("@datumVreme_pocetka", rezervacija.DatumVremePocetka.ToString("yyyy-MM-dd HH:mm:ss"));
+                command.Parameters.AddWithValue("@datumVreme_kraja", rezervacija.DatumVremeKraja.ToString("yyyy-MM-dd HH:mm:ss"));
+                command.Parameters.AddWithValue("@cena", rezervacija.Cena);
+                command.Parameters.AddWithValue("@id_rezervacije", rezervacija.IdRezervacije);
+                return command.ExecuteNonQuery() > 0;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Greška pri izmeni rezervacije: {ex.Message}", "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return false;
+            }
+        }
+
+        public bool ObrisiRezervaciju(int idRezervacije)
+        {
+            try
+            {
+                using var connection = new SqliteConnection(connectionString);
+                connection.Open();
+                using var command = new SqliteCommand("DELETE FROM Rezervacija WHERE id_rezervacije = @id_rezervacije", connection);
+                command.Parameters.AddWithValue("@id_rezervacije", idRezervacije);
+                return command.ExecuteNonQuery() > 0;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Greška pri brisanju rezervacije: {ex.Message}", "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return false;
+            }
+        }
+
+        public Vozilo? GetNajpopularnijeVozilo()
+        {
+            try
+            {
+                using var connection = new SqliteConnection(connectionString);
+                connection.Open();
+                
+                using var command = new SqliteCommand(@"
+                    SELECT v.id_vozila, v.id_kategorije, v.naziv, v.marka, v.model, v.godina_proizvodnje, v.cena_po_satu, k.naziv as kategorija_naziv,
+                           (SELECT COUNT(*) FROM Rezervacija r WHERE r.id_vozila = v.id_vozila) as broj_rezervacija
+                    FROM Vozilo v 
+                    INNER JOIN Kategorija k ON v.id_kategorije = k.id_kategorije
+                    ORDER BY broj_rezervacija DESC, v.id_vozila
+                    LIMIT 1", connection);
+                
+                using var reader = command.ExecuteReader();
+                if (reader.Read())
+                {
+                    return new Vozilo
+                    {
+                        IdVozila = Convert.ToInt32(reader["id_vozila"]),
+                        IdKategorije = Convert.ToInt32(reader["id_kategorije"]),
+                        Naziv = reader["naziv"].ToString() ?? "",
+                        Marka = reader["marka"].ToString() ?? "",
+                        Model = reader["model"].ToString() ?? "",
+                        GodinaProizvodnje = Convert.ToInt32(reader["godina_proizvodnje"]),
+                        CenaPoSatu = Convert.ToDecimal(reader["cena_po_satu"]),
+                        KategorijaNaziv = reader["kategorija_naziv"].ToString() ?? ""
+                    };
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error in GetNajpopularnijeVozilo: {ex.Message}");
+            }
+            return null;
+        }
+
+        public Dictionary<string, int> GetRezervacijePoKategorijama()
+        {
+            var statistike = new Dictionary<string, int>();
+            try
+            {
+                using var connection = new SqliteConnection(connectionString);
+                connection.Open();
+                
+                using var command = new SqliteCommand(@"
+                    SELECT k.naziv,
+                           (SELECT COUNT(*) FROM Rezervacija r INNER JOIN Vozilo v ON r.id_vozila = v.id_vozila WHERE v.id_kategorije = k.id_kategorije) as broj_rezervacija
+                    FROM Kategorija k 
+                    ORDER BY k.naziv", connection);
+                
+                using var reader = command.ExecuteReader();
+                while (reader.Read())
+                {
+                    string kategorija = reader["naziv"].ToString() ?? "";
+                    int brojRezervacija = Convert.ToInt32(reader["broj_rezervacija"]);
+                    statistike[kategorija] = brojRezervacija;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error in GetRezervacijePoKategorijama: {ex.Message}");
+            }
+            return statistike;
+        }
+    }
+}

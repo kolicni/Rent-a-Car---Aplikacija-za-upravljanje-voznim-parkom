@@ -1,0 +1,24 @@
+﻿using System;
+using System.Windows.Forms;
+using Projekat2.Data;
+
+namespace Projekat2
+{
+    internal static class Program
+    {
+        /// <summary>
+        ///  The main entry point for the application.
+        /// </summary>
+        [STAThread]
+        static void Main(string[] args)
+        {
+            // OPCIJA 1: Pokretanje glavne aplikacije (TRENUTNO AKTIVNO)
+            ApplicationConfiguration.Initialize();
+            Application.Run(new Form1());
+
+            // OPCIJA 2: Pokretanje programa za popunjavanje test podataka
+            // Odkomentariši sledeći red i zakomentariši gornje 2 reda da pokreneš popunjavanje:
+            // PopuniTestPodatkeProgram.RunPopulateProgram();
+        }
+    }
+}

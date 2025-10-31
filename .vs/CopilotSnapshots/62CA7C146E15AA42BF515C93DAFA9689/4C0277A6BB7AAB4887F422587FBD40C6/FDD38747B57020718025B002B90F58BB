@@ -1,0 +1,130 @@
+﻿using Projekat2.Data;
+using Projekat2.Models;
+
+namespace Projekat2
+{
+    public static class DatabaseTest
+    {
+        public static void TestDatabaseConnection()
+        {
+            try
+            {
+                var dbHelper = new DatabaseHelper();
+                
+                Console.WriteLine("=== TESTIRANJE BAZE PODATAKA ===");
+                Console.WriteLine();
+                
+                // Test connection
+                Console.WriteLine("1. Testiranje konekcije...");
+                if (dbHelper.TestConnection())
+                {
+                    Console.WriteLine("   ✅ Konekcija uspešna!");
+                }
+                else
+                {
+                    Console.WriteLine("   ❌ Konekcija neuspešna!");
+                    return;
+                }
+
+                // Test categories
+                Console.WriteLine("2. Testiranje učitavanja kategorija...");
+                try
+                {
+                    var kategorije = dbHelper.GetKategorije();
+                    Console.WriteLine($"   ✅ Učitano {kategorije.Count} kategorija");
+                    foreach (var k in kategorije.Take(3))
+                    {
+                        Console.WriteLine($"      - {k.Naziv}: {k.Opis}");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"   ❌ Greška: {ex.Message}");
+                }
+
+                // Test vehicles
+                Console.WriteLine("3. Testiranje učitavanja vozila...");
+                try
+                {
+                    var vozila = dbHelper.GetVozila();
+                    Console.WriteLine($"   ✅ Učitano {vozila.Count} vozila");
+                    foreach (var v in vozila.Take(3))
+                    {
+                        Console.WriteLine($"      - {v.Marka} {v.Model} ({v.GodinaProizvodnje}) - {v.CenaPoSatu:C}/h");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"   ❌ Greška: {ex.Message}");
+                }
+
+                // Test clients
+                Console.WriteLine("4. Testiranje učitavanja klijenata...");
+                try
+                {
+                    var klijenti = dbHelper.GetKlijenti();
+                    Console.WriteLine($"   ✅ Učitano {klijenti.Count} klijenata");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"   ❌ Greška: {ex.Message}");
+                }
+
+                // Test reservations
+                Console.WriteLine("5. Testiranje učitavanja rezervacija...");
+                try
+                {
+                    var rezervacije = dbHelper.GetRezervacije();
+                    Console.WriteLine($"   ✅ Učitano {rezervacije.Count} rezervacija");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"   ❌ Greška: {ex.Message}");
+                }
+
+                // Test popular vehicle
+                Console.WriteLine("6. Testiranje najpopularnijeg vozila...");
+                try
+                {
+                    var vozilo = dbHelper.GetNajpopularnijeVozilo();
+                    if (vozilo != null)
+                    {
+                        Console.WriteLine($"   ✅ Najpopularnije: {vozilo.Marka} {vozilo.Model}");
+                    }
+                    else
+                    {
+                        Console.WriteLine("   ⚠️  Nema podataka o najpopularnijem vozilu");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"   ❌ Greška: {ex.Message}");
+                }
+
+                // Test statistics
+                Console.WriteLine("7. Testiranje statistika po kategorijama...");
+                try
+                {
+                    var statistike = dbHelper.GetRezervacijePoKategorijama();
+                    Console.WriteLine($"   ✅ Učitano {statistike.Count} kategorija");
+                    foreach (var kvp in statistike.Take(3))
+                    {
+                        Console.WriteLine($"      - {kvp.Key}: {kvp.Value} rezervacija");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"   ❌ Greška: {ex.Message}");
+                }
+
+                Console.WriteLine();
+                Console.WriteLine("=== TEST ZAVRŠEN ===");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"KRITIČNA GREŠKA: {ex.Message}");
+                Console.WriteLine($"Stack trace: {ex.StackTrace}");
+            }
+        }
+    }
+}

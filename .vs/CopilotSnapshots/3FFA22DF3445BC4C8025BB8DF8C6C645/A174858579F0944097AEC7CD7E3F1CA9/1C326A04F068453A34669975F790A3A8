@@ -1,0 +1,576 @@
+﻿using System.Data.OleDb;
+using System.Data;
+using Projekat2.Models;
+
+namespace Projekat2.Data
+{
+    public class DatabaseHelper
+    {
+        private static string putanjaBaze = Path.Combine(Application.StartupPath, "..\\..\\RentACarDB.accdb");
+        private static string connectionString = $@"Provider=Microsoft.ACE.OLEDB.12.0;Data Source={putanjaBaze};Persist Security Info=False;";
+
+        public DatabaseHelper()
+        {
+            // Constructor ostaje za kompatibilnost sa postojećim kodom
+        }
+
+        public bool TestConnection()
+        {
+            try
+            {
+                // Check if file exists
+                if (!File.Exists(putanjaBaze))
+                {
+                    Console.WriteLine($"⚠ Database file not found at: {putanjaBaze}");
+                    return false;
+                }
+
+                using (OleDbConnection con = new OleDbConnection(connectionString))
+                {
+                    con.Open();
+                    Console.WriteLine("✓ Database connection opened successfully");
+                    
+                    // Test if our tables exist
+                    var tables = new[] { "Kategorija", "Vozilo", "Klijent", "Rezervacija" };
+                    foreach (var table in tables)
+                    {
+                        try
+                        {
+                            using var testCmd = new OleDbCommand($"SELECT COUNT(*) FROM {table}", con);
+                            var count = testCmd.ExecuteScalar();
+                            Console.WriteLine($"✓ Table '{table}': {count} records");
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"⚠ Table '{table}' not accessible: {ex.Message}");
+                        }
+                    }
+                    
+                    Console.WriteLine("✓ Database connection test successful");
+                    return true;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"❌ Connection failed with: {ex.Message}");
+                Console.WriteLine("   ℹ Mogući uzroci:");
+                Console.WriteLine("   ℹ 1. Microsoft Access Database Engine nije instaliran");
+                Console.WriteLine("   ℹ 2. Aplikacija je 64-bit a Engine je 32-bit (ili obrnuto)");
+                Console.WriteLine("   ℹ 3. Baza podataka je oštećena");
+                Console.WriteLine("   ℹ 4. Nedostaju dozvole za pristup datoteci");
+                
+                return false;
+            }
+        }
+
+        // Kategorija methods
+        public static List<Kategorija> UcitajKategorije()
+        {
+            List<Kategorija> lista = new List<Kategorija>();
+
+            using (OleDbConnection con = new OleDbConnection(connectionString))
+            {
+                con.Open();
+                string upit = "SELECT id_kategorije, naziv, opis FROM Kategorija ORDER BY naziv";
+                using (OleDbCommand cmd = new OleDbCommand(upit, con))
+                {
+                    using (OleDbDataReader reader = cmd.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            lista.Add(new Kategorija
+                            {
+                                IdKategorije = reader.GetInt32(0),
+                                Naziv = reader.GetString(1),
+                                Opis = reader.GetString(2)
+                            });
+                        }
+                    }
+                }
+            }
+
+            return lista;
+        }
+
+        public List<Kategorija> GetKategorije()
+        {
+            return UcitajKategorije();
+        }
+
+        public static bool DodajKategoriju_Static(Kategorija kategorija)
+        {
+            try
+            {
+                using (OleDbConnection con = new OleDbConnection(connectionString))
+                {
+                    con.Open();
+                    string query = "INSERT INTO Kategorija (naziv, opis) VALUES (?, ?)";
+                    using (OleDbCommand cmd = new OleDbCommand(query, con))
+                    {
+                        cmd.Parameters.AddWithValue("@naziv", kategorija.Naziv);
+                        cmd.Parameters.AddWithValue("@opis", kategorija.Opis);
+
+                        cmd.ExecuteNonQuery();
+                    }
+                }
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        // Vozilo methods
+        public static List<Vozilo> UcitajVozila(int? kategorijaId = null, decimal? minCena = null, decimal? maxCena = null, DateTime? datumOd = null, DateTime? datumDo = null)
+        {
+            List<Vozilo> lista = new List<Vozilo>();
+
+            using (OleDbConnection con = new OleDbConnection(connectionString))
+            {
+                con.Open();
+
+                string upit = @"SELECT V.id_vozila, V.id_kategorije, V.naziv, V.marka, V.model, V.godina_proizvodnje, 
+                               V.cena_po_satu, K.naziv AS kategorija_naziv
+                        FROM Vozilo V
+                        INNER JOIN Kategorija K ON V.id_kategorije = K.id_kategorije
+                        WHERE 1=1";
+
+                if (kategorijaId != null)
+                    upit += " AND V.id_kategorije = @kat";
+
+                if (minCena != null)
+                    upit += " AND V.cena_po_satu >= @min";
+
+                if (maxCena != null)
+                    upit += " AND V.cena_po_satu <= @max";
+
+                if (datumOd.HasValue && datumDo.HasValue)
+                {
+                    upit += @" AND V.id_vozila NOT IN (
+                                   SELECT r.id_vozila FROM Rezervacija r 
+                                   WHERE (r.datumVreme_pocetka < @datumDo AND r.datumVreme_kraja > @datumOd))";
+                }
+
+                upit += " ORDER BY V.marka, V.model";
+
+                OleDbCommand cmd = new OleDbCommand(upit, con);
+
+                if (kategorijaId != null)
+                    cmd.Parameters.AddWithValue("@kat", kategorijaId);
+
+                if (minCena != null)
+                    cmd.Parameters.AddWithValue("@min", minCena);
+
+                if (maxCena != null)
+                    cmd.Parameters.AddWithValue("@max", maxCena);
+
+                if (datumOd.HasValue && datumDo.HasValue)
+                {
+                    cmd.Parameters.AddWithValue("@datumDo", datumDo.Value);
+                    cmd.Parameters.AddWithValue("@datumOd", datumOd.Value);
+                }
+
+                using (OleDbDataReader reader = cmd.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        lista.Add(new Vozilo
+                        {
+                            IdVozila = Convert.ToInt32(reader["id_vozila"]),
+                            IdKategorije = Convert.ToInt32(reader["id_kategorije"]),
+                            Naziv = reader["naziv"]?.ToString() ?? "",
+                            Marka = reader["marka"]?.ToString() ?? "",
+                            Model = reader["model"]?.ToString() ?? "",
+                            GodinaProizvodnje = Convert.ToInt32(reader["godina_proizvodnje"]),
+                            CenaPoSatu = Convert.ToDecimal(reader["cena_po_satu"]),
+                            KategorijaNaziv = reader["kategorija_naziv"]?.ToString() ?? ""
+                        });
+                    }
+                }
+            }
+
+            return lista;
+        }
+
+        public List<Vozilo> GetVozila(int? kategorijaId = null, decimal? minCena = null, decimal? maxCena = null, DateTime? datumOd = null, DateTime? datumDo = null)
+        {
+            return UcitajVozila(kategorijaId, minCena, maxCena, datumOd, datumDo);
+        }
+
+        public static bool DodajVozilo_Static(Vozilo vozilo)
+        {
+            try
+            {
+                using (OleDbConnection con = new OleDbConnection(connectionString))
+                {
+                    con.Open();
+                    string query = "INSERT INTO Vozilo (id_kategorije, naziv, marka, model, godina_proizvodnje, cena_po_satu) " +
+                                   "VALUES (?, ?, ?, ?, ?, ?)";
+                    using (OleDbCommand cmd = new OleDbCommand(query, con))
+                    {
+                        cmd.Parameters.AddWithValue("@id_kategorije", vozilo.IdKategorije);
+                        cmd.Parameters.AddWithValue("@naziv", vozilo.Naziv);
+                        cmd.Parameters.AddWithValue("@marka", vozilo.Marka);
+                        cmd.Parameters.AddWithValue("@model", vozilo.Model);
+                        cmd.Parameters.AddWithValue("@godina_proizvodnje", vozilo.GodinaProizvodnje);
+                        cmd.Parameters.AddWithValue("@cena_po_satu", vozilo.CenaPoSatu);
+
+                        cmd.ExecuteNonQuery();
+                    }
+                }
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public static List<Vozilo> UcitajVozila()
+        {
+            List<Vozilo> lista = new List<Vozilo>();
+
+            using (OleDbConnection con = new OleDbConnection(connectionString))
+            {
+                string upit = "SELECT * FROM Vozilo ORDER BY marka, model";
+                OleDbCommand cmd = new OleDbCommand(upit, con);
+                con.Open();
+                OleDbDataReader reader = cmd.ExecuteReader();
+
+                while (reader.Read())
+                {
+                    Vozilo v = new Vozilo
+                    {
+                        IdVozila = Convert.ToInt32(reader["id_vozila"]),
+                        IdKategorije = Convert.ToInt32(reader["id_kategorije"]),
+                        Naziv = reader["naziv"].ToString(),
+                        Marka = reader["marka"].ToString(),
+                        Model = reader["model"].ToString(),
+                        GodinaProizvodnje = Convert.ToInt32(reader["godina_proizvodnje"]),
+                        CenaPoSatu = Convert.ToDecimal(reader["cena_po_satu"])
+                    };
+
+                    lista.Add(v);
+                }
+            }
+
+            return lista;
+        }
+
+        public static Vozilo NajpopularnijeVozilo()
+        {
+            var rezervacije = UcitajRezervacije();
+            if (rezervacije.Count == 0)
+                return null;
+
+            var vozila = UcitajVozila();
+
+            var najpopularnijeId = rezervacije
+                .GroupBy(r => r.IdVozila)
+                .OrderByDescending(g => g.Count())
+                .Select(g => g.Key)
+                .FirstOrDefault();
+
+            return vozila.FirstOrDefault(v => v.IdVozila == najpopularnijeId);
+        }
+
+        public Vozilo? GetNajpopularnijeVozilo()
+        {
+            return NajpopularnijeVozilo();
+        }
+
+        // Klijent methods
+        public static List<Klijent> UcitajKlijente()
+        {
+            List<Klijent> lista = new List<Klijent>();
+
+            using (OleDbConnection con = new OleDbConnection(connectionString))
+            {
+                con.Open();
+                string query = "SELECT * FROM Klijent ORDER BY ime, prezime";
+
+                using (OleDbCommand cmd = new OleDbCommand(query, con))
+                using (OleDbDataReader reader = cmd.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        Klijent k = new Klijent
+                        {
+                            IdKlijenta = reader.GetInt32(reader.GetOrdinal("id_klijenta")),
+                            Ime = reader["ime"].ToString(),
+                            Prezime = reader["prezime"].ToString(),
+                            Adresa = reader["adresa"].ToString(),
+                            Telefon = reader["telefon"].ToString(),
+                            VozackaKategorija = reader["vozacka_kategorija"].ToString()
+                        };
+                        lista.Add(k);
+                    }
+                }
+            }
+
+            return lista;
+        }
+
+        public List<Klijent> GetKlijenti()
+        {
+            return UcitajKlijente();
+        }
+
+        public bool DodajKlijenta(Klijent klijent)
+        {
+            try
+            {
+                using (OleDbConnection con = new OleDbConnection(connectionString))
+                {
+                    con.Open();
+                    string query = "INSERT INTO Klijent (ime, prezime, adresa, telefon, vozacka_kategorija) VALUES (?, ?, ?, ?, ?)";
+                    using (OleDbCommand cmd = new OleDbCommand(query, con))
+                    {
+                        cmd.Parameters.AddWithValue("@ime", klijent.Ime);
+                        cmd.Parameters.AddWithValue("@prezime", klijent.Prezime);
+                        cmd.Parameters.AddWithValue("@adresa", klijent.Adresa);
+                        cmd.Parameters.AddWithValue("@telefon", klijent.Telefon);
+                        cmd.Parameters.AddWithValue("@vozacka_kategorija", klijent.VozackaKategorija);
+                        return cmd.ExecuteNonQuery() > 0;
+                    }
+                }
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        // Rezervacija methods
+        public static List<Rezervacija> UcitajRezervacije(DateTime? datumOd = null, DateTime? datumDo = null)
+        {
+            List<Rezervacija> lista = new List<Rezervacija>();
+
+            using (OleDbConnection con = new OleDbConnection(connectionString))
+            {
+                con.Open();
+
+                string query = @"SELECT r.*, 
+                                       (v.marka & ' ' & v.model) as vozilo_naziv, 
+                                       (k.ime & ' ' & k.prezime) as klijent_ime_prezime,
+                                       kat.naziv as kategorija_naziv
+                               FROM ((Rezervacija r 
+                               INNER JOIN Vozilo v ON r.id_vozila = v.id_vozila)
+                               INNER JOIN Klijent k ON r.id_klijenta = k.id_klijenta)
+                               INNER JOIN Kategorija kat ON v.id_kategorije = kat.id_kategorije
+                               WHERE 1=1";
+
+                if (datumOd.HasValue)
+                    query += " AND r.datumVreme_pocetka >= @datumOd";
+
+                if (datumDo.HasValue)
+                    query += " AND r.datumVreme_kraja <= @datumDo";
+
+                query += " ORDER BY r.datumVreme_pocetka DESC";
+
+                using (OleDbCommand cmd = new OleDbCommand(query, con))
+                {
+                    if (datumOd.HasValue)
+                        cmd.Parameters.AddWithValue("@datumOd", datumOd.Value);
+                    if (datumDo.HasValue)
+                        cmd.Parameters.AddWithValue("@datumDo", datumDo.Value);
+
+                    using (OleDbDataReader reader = cmd.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            Rezervacija r = new Rezervacija
+                            {
+                                IdRezervacije = reader["id_rezervacija"] == DBNull.Value ? 0 : Convert.ToInt32(reader["id_rezervacija"]),
+                                IdVozila = reader["id_vozila"] == DBNull.Value ? 0 : Convert.ToInt32(reader["id_vozila"]),
+                                IdKlijenta = reader["id_klijenta"] == DBNull.Value ? 0 : Convert.ToInt32(reader["id_klijenta"]),
+                                DatumVremePocetka = reader["datumVreme_pocetka"] == DBNull.Value ? DateTime.MinValue : Convert.ToDateTime(reader["datumVreme_pocetka"]),
+                                DatumVremeKraja = reader["datumVreme_kraja"] == DBNull.Value ? DateTime.MinValue : Convert.ToDateTime(reader["datumVreme_kraja"]),
+                                Cena = reader["cena"] == DBNull.Value ? 0m : Convert.ToDecimal(reader["cena"]),
+                                VoziloNaziv = reader["vozilo_naziv"]?.ToString() ?? "",
+                                KlijentImePrezime = reader["klijent_ime_prezime"]?.ToString() ?? "",
+                                KategorijaNaziv = reader["kategorija_naziv"]?.ToString() ?? ""
+                            };
+
+                            lista.Add(r);
+                        }
+                    }
+                }
+            }
+
+            return lista;
+        }
+
+        public static List<Rezervacija> UcitajRezervacije()
+        {
+            List<Rezervacija> lista = new List<Rezervacija>();
+
+            using (OleDbConnection con = new OleDbConnection(connectionString))
+            {
+                con.Open();
+
+                string query = "SELECT * FROM Rezervacija ORDER BY datumVreme_pocetka DESC";
+
+                using (OleDbCommand cmd = new OleDbCommand(query, con))
+                using (OleDbDataReader reader = cmd.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        Rezervacija r = new Rezervacija
+                        {
+                            IdRezervacije = reader["id_rezervacija"] == DBNull.Value ? 0 : Convert.ToInt32(reader["id_rezervacija"]),
+                            IdVozila = reader["id_vozila"] == DBNull.Value ? 0 : Convert.ToInt32(reader["id_vozila"]),
+                            IdKlijenta = reader["id_klijenta"] == DBNull.Value ? 0 : Convert.ToInt32(reader["id_klijenta"]),
+                            DatumVremePocetka = reader["datumVreme_pocetka"] == DBNull.Value ? DateTime.MinValue : Convert.ToDateTime(reader["datumVreme_pocetka"]),
+                            DatumVremeKraja = reader["datumVreme_kraja"] == DBNull.Value ? DateTime.MinValue : Convert.ToDateTime(reader["datumVreme_kraja"]),
+                            Cena = reader["cena"] == DBNull.Value ? 0m : Convert.ToDecimal(reader["cena"])
+                        };
+
+                        lista.Add(r);
+                    }
+                }
+            }
+
+            return lista;
+        }
+
+        public List<Rezervacija> GetRezervacije(DateTime? datumOd = null, DateTime? datumDo = null)
+        {
+            return UcitajRezervacije(datumOd, datumDo);
+        }
+
+        public static bool DodajRezervaciju_Static(Rezervacija r)
+        {
+            using (OleDbConnection con = new OleDbConnection(connectionString))
+            {
+                string upit = @"INSERT INTO Rezervacija 
+                        (id_vozila, id_klijenta, datumVreme_pocetka, datumVreme_kraja, cena)
+                        VALUES (@idVozila, @idKlijenta, @pocetak, @kraj, @cena)";
+
+                using (OleDbCommand cmd = new OleDbCommand(upit, con))
+                {
+                    cmd.Parameters.AddWithValue("@idVozila", r.IdVozila);
+                    cmd.Parameters.AddWithValue("@idKlijenta", r.IdKlijenta);
+                    cmd.Parameters.AddWithValue("@pocetak", r.DatumVremePocetka);
+                    cmd.Parameters.AddWithValue("@kraj", r.DatumVremeKraja);
+                    cmd.Parameters.AddWithValue("@cena", r.Cena);
+
+                    con.Open();
+                    return cmd.ExecuteNonQuery() > 0;
+                }
+            }
+        }
+
+        public static bool AzurirajRezervaciju(Rezervacija r)
+        {
+            using (OleDbConnection con = new OleDbConnection(connectionString))
+            {
+                string upit = @"UPDATE Rezervacija SET 
+                        id_vozila = @vozilo, 
+                        id_klijenta = @klijent, 
+                        datumVreme_pocetka = @pocetak, 
+                        datumVreme_kraja = @kraj, 
+                        cena = @cena
+                        WHERE id_rezervacija = @id";
+
+                OleDbCommand cmd = new OleDbCommand(upit, con);
+                cmd.Parameters.AddWithValue("@vozilo", r.IdVozila);
+                cmd.Parameters.AddWithValue("@klijent", r.IdKlijenta);
+                cmd.Parameters.AddWithValue("@pocetak", r.DatumVremePocetka);
+                cmd.Parameters.AddWithValue("@kraj", r.DatumVremeKraja);
+                cmd.Parameters.AddWithValue("@cena", r.Cena);
+                cmd.Parameters.AddWithValue("@id", r.IdRezervacije);
+
+                con.Open();
+                return cmd.ExecuteNonQuery() > 0;
+            }
+        }
+
+        public bool IzmeniRezervaciju(Rezervacija rezervacija)
+        {
+            return AzurirajRezervaciju(rezervacija);
+        }
+
+        public bool ObrisiRezervaciju(int idRezervacije)
+        {
+            try
+            {
+                using (OleDbConnection con = new OleDbConnection(connectionString))
+                {
+                    con.Open();
+                    string query = "DELETE FROM Rezervacija WHERE id_rezervacija = ?";
+                    using (OleDbCommand cmd = new OleDbCommand(query, con))
+                    {
+                        cmd.Parameters.AddWithValue("@id_rezervacija", idRezervacije);
+                        return cmd.ExecuteNonQuery() > 0;
+                    }
+                }
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public static void SacuvajRezervacije(List<Rezervacija> lista)
+        {
+            using (OleDbConnection con = new OleDbConnection(connectionString))
+            {
+                con.Open();
+
+                // Obrisati sve rezervacije (opcija ako koristiš potpunu zamenu)
+                OleDbCommand cmdDelete = new OleDbCommand("DELETE FROM Rezervacija", con);
+                cmdDelete.ExecuteNonQuery();
+
+                // Ponovo upisati sve iz liste
+                foreach (var r in lista)
+                {
+                    OleDbCommand cmdInsert = new OleDbCommand(
+                        "INSERT INTO Rezervacija (id_vozila, id_klijenta, datumVreme_pocetka, datumVreme_kraja, cena) " +
+                        "VALUES (?, ?, ?, ?, ?)", con);
+
+                    cmdInsert.Parameters.AddWithValue("?", r.IdVozila);
+                    cmdInsert.Parameters.AddWithValue("?", r.IdKlijenta);
+                    cmdInsert.Parameters.AddWithValue("?", r.DatumVremePocetka);
+                    cmdInsert.Parameters.AddWithValue("?", r.DatumVremeKraja);
+                    cmdInsert.Parameters.AddWithValue("?", r.Cena);
+
+                    cmdInsert.ExecuteNonQuery();
+                }
+            }
+        }
+
+        public Dictionary<string, int> GetRezervacijePoKategorijama()
+        {
+            var statistike = new Dictionary<string, int>();
+            try
+            {
+                using (OleDbConnection con = new OleDbConnection(connectionString))
+                {
+                    con.Open();
+                    
+                    string query = @"SELECT k.naziv,
+                                           (SELECT COUNT(*) FROM Rezervacija r INNER JOIN Vozilo v ON r.id_vozila = v.id_vozila WHERE v.id_kategorija = k.id_kategorije) AS broj_rezervacija
+                                    FROM Kategorija k
+                                    ORDER BY k.naziv";
+
+                    using (OleDbCommand cmd = new OleDbCommand(query, con))
+                    using (OleDbDataReader reader = cmd.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            string kategorijaNaziv = reader["naziv"]?.ToString() ?? "";
+                            int brojRezervacija = reader["broj_rezervacija"] != DBNull.Value ? Convert.ToInt32(reader["broj_rezervacija"]) : 0;
+
+                            statistike[kategorijaNaziv] = brojRezervacija;
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            return statistike;
+        }
+    }
+}

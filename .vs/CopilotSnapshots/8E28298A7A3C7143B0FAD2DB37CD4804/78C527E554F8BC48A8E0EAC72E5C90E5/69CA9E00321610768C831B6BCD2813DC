@@ -1,0 +1,104 @@
+﻿using Projekat2.Data;
+using Projekat2.Models;
+
+namespace Projekat2
+{
+    public partial class FormVozilo : Form
+    {
+        private DatabaseHelper dbHelper;
+        private List<Kategorija> kategorije;
+
+        public FormVozilo()
+        {
+            InitializeComponent();
+            dbHelper = new DatabaseHelper();
+            kategorije = new List<Kategorija>();
+        }
+
+        private void FormVozilo_Load(object sender, EventArgs e)
+        {
+            UcitajKategorije();
+        }
+
+        private void UcitajKategorije()
+        {
+            kategorije = dbHelper.GetKategorije();
+            comboBoxKategorija.DataSource = kategorije;
+            comboBoxKategorija.DisplayMember = "Naziv";
+            comboBoxKategorija.ValueMember = "IdKategorije";
+        }
+
+        private void buttonSacuvaj_Click(object sender, EventArgs e)
+        {
+            if (string.IsNullOrWhiteSpace(textBoxNaziv.Text))
+            {
+                MessageBox.Show("Molim unesite naziv vozila.", "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                textBoxNaziv.Focus();
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(textBoxMarka.Text))
+            {
+                MessageBox.Show("Molim unesite marku vozila.", "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                textBoxMarka.Focus();
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(textBoxModel.Text))
+            {
+                MessageBox.Show("Molim unesite model vozila.", "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                textBoxModel.Focus();
+                return;
+            }
+
+            if (!int.TryParse(textBoxGodina.Text, out int godina) || godina < 1990 || godina > DateTime.Now.Year + 1)
+            {
+                MessageBox.Show("Molim unesite validnu godinu proizvodnje.", "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                textBoxGodina.Focus();
+                return;
+            }
+
+            if (!decimal.TryParse(textBoxCena.Text, out decimal cena) || cena <= 0)
+            {
+                MessageBox.Show("Molim unesite validnu cenu po satu.", "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                textBoxCena.Focus();
+                return;
+            }
+
+            if (comboBoxKategorija.SelectedItem == null)
+            {
+                MessageBox.Show("Molim izaberite kategoriju.", "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            var selectedKategorija = (Kategorija)comboBoxKategorija.SelectedItem;
+
+            var vozilo = new Vozilo
+            {
+                Naziv = textBoxNaziv.Text.Trim(),
+                Marka = textBoxMarka.Text.Trim(),
+                Model = textBoxModel.Text.Trim(),
+                GodinaProizvodnje = godina,
+                CenaPoSatu = cena,
+                IdKategorije = selectedKategorija.IdKategorije
+            };
+
+            if (dbHelper.DodajVozilo(vozilo))
+            {
+                MessageBox.Show("Vozilo je uspešno dodato!", "Uspeh", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                DialogResult = DialogResult.OK;
+                Close();
+            }
+            else
+            {
+                MessageBox.Show("Greška pri dodavanju vozila.", "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void buttonOtkazi_Click(object sender, EventArgs e)
+        {
+            DialogResult = DialogResult.Cancel;
+            Close();
+        }
+    }
+}

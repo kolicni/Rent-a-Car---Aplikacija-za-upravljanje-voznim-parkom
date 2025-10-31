@@ -1,0 +1,38 @@
+﻿namespace Projekat2
+{
+    internal static class Program
+    {
+        /// <summary>
+        ///  The main entry point for the application.
+        /// </summary>
+        [STAThread]
+        static void Main()
+        {
+            // To customize application configuration such as set high DPI settings or default font,
+            // see https://aka.ms/applicationconfiguration.
+            ApplicationConfiguration.Initialize();
+            
+            Console.WriteLine("=== RENT A CAR APLIKACIJA ===");
+            Console.WriteLine("Initializing database...");
+            
+            // Setup database tables and sample data
+            if (DatabaseSetup.CheckAndCreateTables())
+            {
+                Console.WriteLine("Database setup successful!");
+            }
+            else
+            {
+                Console.WriteLine("Database setup failed, but continuing...");
+            }
+            
+            // Test database connection
+            Console.WriteLine("\nTesting database connection...");
+            DatabaseTest.TestDatabaseConnection();
+            
+            Console.WriteLine("\nStarting application...");
+            Console.WriteLine("==============================\n");
+            
+            Application.Run(new Form1());
+        }
+    }
+}

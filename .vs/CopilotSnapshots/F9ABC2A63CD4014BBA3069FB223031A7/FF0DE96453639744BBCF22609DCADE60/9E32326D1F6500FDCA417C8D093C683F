@@ -1,0 +1,55 @@
+﻿@echo off
+echo ========================================
+echo     RENT A CAR - TEST BAZE PODATAKA
+echo ========================================
+echo.
+
+echo Proveravam da li je aplikacija build-ovana...
+if not exist "bin\Debug\net8.0-windows\Projekat2.exe" (
+    echo [GRESKA] Aplikacija nije build-ovana!
+    echo Pokretanje dotnet build...
+    dotnet build
+    if errorlevel 1 (
+        echo [GRESKA] Build neuspesan!
+        goto end
+    )
+)
+
+echo.
+echo Pokretam test baze podataka...
+echo.
+
+cd "bin\Debug\net8.0-windows"
+echo Trenutni direktorijum: %CD%
+echo.
+
+echo Proveravam da li postoji RentACarDB.accdb...
+if exist "RentACarDB.accdb" (
+    echo [OK] RentACarDB.accdb pronadjena u build direktorijumu
+) else (
+    echo [INFO] RentACarDB.accdb nije u build direktorijumu
+    echo Proveravam u project direktorijumu...
+    cd "..\..\.."
+    if exist "RentACarDB.accdb" (
+        echo [OK] RentACarDB.accdb pronadjena u project direktorijumu
+    ) else (
+        echo [GRESKA] RentACarDB.accdb nije pronadjena!
+    )
+    cd "bin\Debug\net8.0-windows"
+)
+
+echo.
+echo Pokretanje aplikacije sa --simple-test...
+echo.
+
+"Projekat2.exe" --simple-test
+if errorlevel 1 (
+    echo.
+    echo [GRESKA] Aplikacija je vratila error kod: %errorlevel%
+)
+
+:end
+echo.
+echo ========================================
+echo Pritisnite bilo koji taster za zatvaranje...
+pause >nul

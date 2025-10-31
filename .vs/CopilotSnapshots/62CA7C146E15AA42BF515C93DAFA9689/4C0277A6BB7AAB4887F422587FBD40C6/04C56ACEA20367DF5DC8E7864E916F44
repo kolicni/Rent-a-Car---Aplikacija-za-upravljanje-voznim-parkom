@@ -1,0 +1,47 @@
+﻿using Projekat2.Data;
+using Projekat2.Models;
+
+namespace Projekat2
+{
+    public static class DatabaseTest
+    {
+        public static void TestConnection()
+        {
+            var dbHelper = new DatabaseHelper();
+            
+            if (dbHelper.TestConnection())
+            {
+                Console.WriteLine("Database connection successful!");
+                
+                // Test getting categories
+                var kategorije = dbHelper.GetKategorije();
+                Console.WriteLine($"Found {kategorije.Count} categories:");
+                foreach (var k in kategorije)
+                {
+                    Console.WriteLine($"  - {k.Naziv}: {k.Opis}");
+                }
+                
+                // Test getting vehicles
+                var vozila = dbHelper.GetVozila();
+                Console.WriteLine($"Found {vozila.Count} vehicles:");
+                foreach (var v in vozila.Take(5)) // Show only first 5
+                {
+                    Console.WriteLine($"  - {v.Marka} {v.Model} ({v.GodinaProizvodnje}) - {v.CenaPoSatu:C}/h");
+                }
+                
+                // Test getting clients
+                var klijenti = dbHelper.GetKlijenti();
+                Console.WriteLine($"Found {klijenti.Count} clients");
+                
+                // Test getting reservations
+                var rezervacije = dbHelper.GetRezervacije();
+                Console.WriteLine($"Found {rezervacije.Count} reservations");
+            }
+            else
+            {
+                Console.WriteLine("Database connection failed!");
+                Console.WriteLine("Make sure RentACarDB.accdb is in the correct location and Microsoft Access Database Engine is installed.");
+            }
+        }
+    }
+}

@@ -1,0 +1,79 @@
+﻿using System;
+using System.IO;
+using Projekat2.Data;
+
+namespace Projekat2
+{
+    internal class DatabaseConnectionTest
+    {
+        public static void TestDatabaseConnection()
+        {
+            Console.WriteLine("=== RENT A CAR DATABASE CONNECTION TEST ===");
+            Console.WriteLine();
+
+            // Check if database file exists
+            string dbPath = Path.Combine(Environment.CurrentDirectory, "RentACarDB.accdb");
+            Console.WriteLine($"Tražim bazu podataka na: {dbPath}");
+            
+            if (!File.Exists(dbPath))
+            {
+                Console.WriteLine("❌ GREŠKA: Datoteka baze podataka nije pronađena!");
+                Console.WriteLine();
+                Console.WriteLine("Molim proverite da li se RentACarDB.accdb nalazi u folder aplikacije.");
+                return;
+            }
+            
+            Console.WriteLine("✅ Datoteka baze podataka je pronađena.");
+            
+            // Test connection
+            try
+            {
+                var dbHelper = new DatabaseHelper();
+                bool isConnected = dbHelper.TestConnection();
+                
+                if (isConnected)
+                {
+                    Console.WriteLine("✅ Uspešno povezivanje sa bazom podataka!");
+                    Console.WriteLine();
+                    
+                    // Test basic operations
+                    Console.WriteLine("Testiranje osnovnih operacija...");
+                    
+                    var kategorije = dbHelper.GetKategorije();
+                    Console.WriteLine($"✅ Učitano {kategorije.Count} kategorija");
+                    
+                    var vozila = dbHelper.GetVozila();
+                    Console.WriteLine($"✅ Učitano {vozila.Count} vozila");
+                    
+                    var klijenti = dbHelper.GetKlijenti();
+                    Console.WriteLine($"✅ Učitano {klijenti.Count} klijenata");
+                    
+                    var rezervacije = dbHelper.GetRezervacije();
+                    Console.WriteLine($"✅ Učitano {rezervacije.Count} rezervacija");
+                    
+                    var najpopularnije = dbHelper.GetNajpopularnijeVozilo();
+                    if (najpopularnije != null)
+                    {
+                        Console.WriteLine($"✅ Najpopularnije vozilo: {najpopularnije.Marka} {najpopularnije.Model}");
+                    }
+                    else
+                    {
+                        Console.WriteLine("⚠️ Nema podataka o najpopularnijem vozilu (možda nema rezervacija)");
+                    }
+                }
+                else
+                {
+                    Console.WriteLine("❌ GREŠKA: Nije moguće povezati se sa bazom podataka!");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"❌ GREŠKA pri testiranju: {ex.Message}");
+                Console.WriteLine($"Detalji: {ex}");
+            }
+            
+            Console.WriteLine();
+            Console.WriteLine("=== KRAJ TESTA ===");
+        }
+    }
+}

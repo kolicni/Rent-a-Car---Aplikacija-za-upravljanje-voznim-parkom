@@ -1,0 +1,201 @@
+﻿using System.Data.OleDb;
+
+namespace Projekat2
+{
+    public static class DatabaseSetup
+    {
+        private static readonly string connectionString;
+
+        static DatabaseSetup()
+        {
+            string dbPath = Path.Combine(Application.StartupPath, "RentACarDB.accdb");
+            connectionString = $"Provider=Microsoft.ACE.OLEDB.12.0;Data Source={dbPath};";
+        }
+
+        public static bool CheckAndCreateTables()
+        {
+            try
+            {
+                using var connection = new OleDbConnection(connectionString);
+                connection.Open();
+
+                // Check if tables exist and create them if they don't
+                CreateTablesIfNotExist(connection);
+                
+                // Add sample data if tables are empty
+                AddSampleDataIfEmpty(connection);
+                
+                return true;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error setting up database: {ex.Message}", "Database Setup Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return false;
+            }
+        }
+
+        private static void CreateTablesIfNotExist(OleDbConnection connection)
+        {
+            try
+            {
+                // Create Kategorija table
+                var createKategorija = @"
+                    CREATE TABLE Kategorija (
+                        id_kategorije AUTOINCREMENT PRIMARY KEY,
+                        naziv TEXT(100) NOT NULL,
+                        opis MEMO
+                    )";
+                
+                try
+                {
+                    using var cmd = new OleDbCommand(createKategorija, connection);
+                    cmd.ExecuteNonQuery();
+                    Console.WriteLine("Created Kategorija table");
+                }
+                catch { /* Table probably exists */ }
+
+                // Create Vozilo table
+                var createVozilo = @"
+                    CREATE TABLE Vozilo (
+                        id_vozila AUTOINCREMENT PRIMARY KEY,
+                        id_kategorije INTEGER NOT NULL,
+                        naziv TEXT(100) NOT NULL,
+                        marka TEXT(50) NOT NULL,
+                        model TEXT(50) NOT NULL,
+                        godina_proizvodnje INTEGER NOT NULL,
+                        cena_po_satu CURRENCY NOT NULL
+                    )";
+                
+                try
+                {
+                    using var cmd = new OleDbCommand(createVozilo, connection);
+                    cmd.ExecuteNonQuery();
+                    Console.WriteLine("Created Vozilo table");
+                }
+                catch { /* Table probably exists */ }
+
+                // Create Klijent table
+                var createKlijent = @"
+                    CREATE TABLE Klijent (
+                        id_klijenta AUTOINCREMENT PRIMARY KEY,
+                        ime TEXT(50) NOT NULL,
+                        prezime TEXT(50) NOT NULL,
+                        adresa TEXT(200),
+                        telefon TEXT(20),
+                        vozacka_kategorija TEXT(10)
+                    )";
+                
+                try
+                {
+                    using var cmd = new OleDbCommand(createKlijent, connection);
+                    cmd.ExecuteNonQuery();
+                    Console.WriteLine("Created Klijent table");
+                }
+                catch { /* Table probably exists */ }
+
+                // Create Rezervacija table
+                var createRezervacija = @"
+                    CREATE TABLE Rezervacija (
+                        id_rezervacije AUTOINCREMENT PRIMARY KEY,
+                        id_vozila INTEGER NOT NULL,
+                        id_klijenta INTEGER NOT NULL,
+                        datumVreme_pocetka DATETIME NOT NULL,
+                        datumVreme_kraja DATETIME NOT NULL,
+                        cena CURRENCY NOT NULL
+                    )";
+                
+                try
+                {
+                    using var cmd = new OleDbCommand(createRezervacija, connection);
+                    cmd.ExecuteNonQuery();
+                    Console.WriteLine("Created Rezervacija table");
+                }
+                catch { /* Table probably exists */ }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error creating tables: {ex.Message}");
+            }
+        }
+
+        private static void AddSampleDataIfEmpty(OleDbConnection connection)
+        {
+            try
+            {
+                // Check if Kategorija table is empty
+                using var checkKat = new OleDbCommand("SELECT COUNT(*) FROM Kategorija", connection);
+                int katCount = Convert.ToInt32(checkKat.ExecuteScalar());
+                
+                if (katCount == 0)
+                {
+                    Console.WriteLine("Adding sample categories...");
+                    var insertKategorije = new[]
+                    {
+                        "INSERT INTO Kategorija (naziv, opis) VALUES ('Gradski', 'Mala vozila za gradsku vožnju')",
+                        "INSERT INTO Kategorija (naziv, opis) VALUES ('Srednji', 'Vozila srednje veli?ine')",
+                        "INSERT INTO Kategorija (naziv, opis) VALUES ('Luksuzni', 'Luksuzna vozila')",
+                        "INSERT INTO Kategorija (naziv, opis) VALUES ('SUV', 'Terenska vozila')"
+                    };
+                    
+                    foreach (var sql in insertKategorije)
+                    {
+                        using var cmd = new OleDbCommand(sql, connection);
+                        cmd.ExecuteNonQuery();
+                    }
+                }
+
+                // Check if Vozilo table is empty
+                using var checkVoz = new OleDbCommand("SELECT COUNT(*) FROM Vozilo", connection);
+                int vozCount = Convert.ToInt32(checkVoz.ExecuteScalar());
+                
+                if (vozCount == 0)
+                {
+                    Console.WriteLine("Adding sample vehicles...");
+                    var insertVozila = new[]
+                    {
+                        "INSERT INTO Vozilo (id_kategorije, naziv, marka, model, godina_proizvodnje, cena_po_satu) VALUES (1, 'Polo Hatchback', 'Volkswagen', 'Polo', 2020, 15.00)",
+                        "INSERT INTO Vozilo (id_kategorije, naziv, marka, model, godina_proizvodnje, cena_po_satu) VALUES (1, 'Corsa Economy', 'Opel', 'Corsa', 2019, 12.00)",
+                        "INSERT INTO Vozilo (id_kategorije, naziv, marka, model, godina_proizvodnje, cena_po_satu) VALUES (2, 'Golf Comfort', 'Volkswagen', 'Golf', 2021, 20.00)",
+                        "INSERT INTO Vozilo (id_kategorije, naziv, marka, model, godina_proizvodnje, cena_po_satu) VALUES (2, 'Astra Family', 'Opel', 'Astra', 2020, 18.00)",
+                        "INSERT INTO Vozilo (id_kategorije, naziv, marka, model, godina_proizvodnje, cena_po_satu) VALUES (3, 'A4 Luxury', 'Audi', 'A4', 2022, 35.00)",
+                        "INSERT INTO Vozilo (id_kategorije, naziv, marka, model, godina_proizvodnje, cena_po_satu) VALUES (4, 'X3 Adventure', 'BMW', 'X3', 2021, 40.00)"
+                    };
+                    
+                    foreach (var sql in insertVozila)
+                    {
+                        using var cmd = new OleDbCommand(sql, connection);
+                        cmd.ExecuteNonQuery();
+                    }
+                }
+
+                // Check if Klijent table is empty
+                using var checkKli = new OleDbCommand("SELECT COUNT(*) FROM Klijent", connection);
+                int kliCount = Convert.ToInt32(checkKli.ExecuteScalar());
+                
+                if (kliCount == 0)
+                {
+                    Console.WriteLine("Adding sample clients...");
+                    var insertKlijenti = new[]
+                    {
+                        "INSERT INTO Klijent (ime, prezime, adresa, telefon, vozacka_kategorija) VALUES ('Marko', 'Petrovi?', 'Knez Mihailova 1, Beograd', '011/123-456', 'B')",
+                        "INSERT INTO Klijent (ime, prezime, adresa, telefon, vozacka_kategorija) VALUES ('Ana', 'Nikoli?', 'Svetogorska 15, Novi Sad', '021/987-654', 'B')",
+                        "INSERT INTO Klijent (ime, prezime, adresa, telefon, vozacka_kategorija) VALUES ('Stefan', 'Jovanovi?', 'Partizanska 23, Niš', '018/555-123', 'B')",
+                        "INSERT INTO Klijent (ime, prezime, adresa, telefon, vozacka_kategorija) VALUES ('Milica', 'Stojanovi?', 'Zmaj Jovina 8, Novi Sad', '021/333-789', 'C')"
+                    };
+                    
+                    foreach (var sql in insertKlijenti)
+                    {
+                        using var cmd = new OleDbCommand(sql, connection);
+                        cmd.ExecuteNonQuery();
+                    }
+                }
+
+                Console.WriteLine("Sample data setup complete!");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error adding sample data: {ex.Message}");
+            }
+        }
+    }
+}

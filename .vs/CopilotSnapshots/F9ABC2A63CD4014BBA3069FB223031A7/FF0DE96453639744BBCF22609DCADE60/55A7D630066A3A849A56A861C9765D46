@@ -1,0 +1,214 @@
+﻿using System;
+using System.IO;
+using Projekat2.Data;
+using System.Windows.Forms;
+
+namespace Projekat2
+{
+    internal class DatabaseConnectionTest
+    {
+        public static void TestDatabaseConnection()
+        {
+            Console.WriteLine("=== RENT A CAR DATABASE CONNECTION TEST ===");
+            Console.WriteLine();
+
+            // Check if database file exists - using the same path as DatabaseHelper
+            string dbPath = Path.Combine(Application.StartupPath, "..\\..\\RentACarDB.accdb");
+            Console.WriteLine($"Tražim bazu podataka na putanji:");
+            Console.WriteLine($"  {Path.GetFullPath(dbPath)}");
+            Console.WriteLine();
+            
+            if (!File.Exists(dbPath))
+            {
+                Console.WriteLine("? GREŠKA: Datoteka baze podataka nije prona?ena!");
+                Console.WriteLine();
+                Console.WriteLine("REŠENJE:");
+                Console.WriteLine("1. Kopirajte RentACarDB.accdb u odgovaraju?i folder");
+                Console.WriteLine($"2. O?ekivana putanja: {Path.GetFullPath(dbPath)}");
+                Console.WriteLine();
+                
+                // List all .accdb files in the expected directory
+                try
+                {
+                    string expectedDir = Path.GetDirectoryName(Path.GetFullPath(dbPath));
+                    if (Directory.Exists(expectedDir))
+                    {
+                        var accdbFiles = Directory.GetFiles(expectedDir, "*.accdb");
+                        if (accdbFiles.Length > 0)
+                        {
+                            Console.WriteLine("Pronašao sam slede?e .accdb datoteke u o?ekivanom direktorijumu:");
+                            foreach (var file in accdbFiles)
+                            {
+                                Console.WriteLine($"  - {Path.GetFileName(file)} ({new FileInfo(file).Length:N0} bytes)");
+                            }
+                        }
+                        else
+                        {
+                            Console.WriteLine($"Nema .accdb datoteka u {expectedDir}");
+                        }
+                    }
+                    else
+                    {
+                        Console.WriteLine($"Direktorijum {expectedDir} ne postoji.");
+                    }
+                    
+                    // Also check current directory
+                    var currentDirFiles = Directory.GetFiles(Application.StartupPath, "*.accdb");
+                    if (currentDirFiles.Length > 0)
+                    {
+                        Console.WriteLine($"\nNašao sam .accdb datoteke u trenutnom direktorijumu ({Application.StartupPath}):");
+                        foreach (var file in currentDirFiles)
+                        {
+                            Console.WriteLine($"  - {Path.GetFileName(file)} ({new FileInfo(file).Length:N0} bytes)");
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Greška pri pretrazi datoteka: {ex.Message}");
+                }
+                
+                return;
+            }
+            
+            Console.WriteLine("? Datoteka baze podataka je prona?ena.");
+            
+            // Check file size and last modified
+            try
+            {
+                var fileInfo = new FileInfo(dbPath);
+                Console.WriteLine($"   Veli?ina: {fileInfo.Length:N0} bytes");
+                Console.WriteLine($"   Poslednja izmena: {fileInfo.LastWriteTime}");
+                Console.WriteLine();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"   Greška pri ?itanju informacija o datoteci: {ex.Message}");
+            }
+            
+            // Test connection
+            try
+            {
+                Console.WriteLine("Testiram konekciju sa bazom podataka...");
+                var dbHelper = new DatabaseHelper();
+                bool isConnected = dbHelper.TestConnection();
+                
+                if (isConnected)
+                {
+                    Console.WriteLine("? Uspešno povezivanje sa bazom podataka!");
+                    Console.WriteLine();
+                    
+                    // Test basic operations
+                    Console.WriteLine("Testiram osnovne operacije...");
+                    
+                    try
+                    {
+                        var kategorije = dbHelper.GetKategorije();
+                        Console.WriteLine($"? U?itano {kategorije.Count} kategorija");
+                        if (kategorije.Count > 0)
+                        {
+                            Console.WriteLine("   Primeri kategorija:");
+                            foreach (var kat in kategorije.Take(3))
+                            {
+                                Console.WriteLine($"   - {kat.Naziv}: {kat.Opis}");
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"? Greška pri u?itavanju kategorija: {ex.Message}");
+                    }
+                    
+                    Console.WriteLine();
+                    
+                    try
+                    {
+                        var vozila = dbHelper.GetVozila();
+                        Console.WriteLine($"? U?itano {vozila.Count} vozila");
+                        if (vozila.Count > 0)
+                        {
+                            Console.WriteLine("   Primeri vozila:");
+                            foreach (var vozilo in vozila.Take(3))
+                            {
+                                Console.WriteLine($"   - {vozilo.Marka} {vozilo.Model} ({vozilo.GodinaProizvodnje}) - {vozilo.CenaPoSatu:C}/sat");
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"? Greška pri u?itavanju vozila: {ex.Message}");
+                    }
+                    
+                    Console.WriteLine();
+                    
+                    try
+                    {
+                        var klijenti = dbHelper.GetKlijenti();
+                        Console.WriteLine($"? U?itano {klijenti.Count} klijenata");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"? Greška pri u?itavanju klijenata: {ex.Message}");
+                    }
+                    
+                    try
+                    {
+                        var rezervacije = dbHelper.GetRezervacije();
+                        Console.WriteLine($"? U?itano {rezervacije.Count} rezervacija");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"? Greška pri u?itavanju rezervacija: {ex.Message}");
+                    }
+                    
+                    Console.WriteLine();
+                    
+                    try
+                    {
+                        var najpopularnije = dbHelper.GetNajpopularnijeVozilo();
+                        if (najpopularnije != null)
+                        {
+                            Console.WriteLine($"? Najpopularnije vozilo: {najpopularnije.Marka} {najpopularnije.Model}");
+                        }
+                        else
+                        {
+                            Console.WriteLine("?? Nema podataka o najpopularnijem vozilu (možda nema rezervacija)");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"? Greška pri traženju najpopularnijeg vozila: {ex.Message}");
+                    }
+                }
+                else
+                {
+                    Console.WriteLine("? GREŠKA: Nije mogu?e povezati se sa bazom podataka!");
+                    Console.WriteLine();
+                    Console.WriteLine("MOGU?E UZROCI:");
+                    Console.WriteLine("1. Microsoft Access Database Engine nije instaliran");
+                    Console.WriteLine("2. Nekompatibilnost izme?u 32-bit/64-bit verzija");
+                    Console.WriteLine("3. Datoteka baze je ošte?ena");
+                    Console.WriteLine("4. Nedovoljna prava pristupa datoteci");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"? KRITI?NA GREŠKA pri testiranju: {ex.Message}");
+                Console.WriteLine();
+                Console.WriteLine("DETALJI GREŠKE:");
+                Console.WriteLine($"   Tip: {ex.GetType().Name}");
+                Console.WriteLine($"   Poruka: {ex.Message}");
+                if (ex.InnerException != null)
+                {
+                    Console.WriteLine($"   Unutrašnja greška: {ex.InnerException.Message}");
+                }
+                Console.WriteLine();
+                Console.WriteLine("STACK TRACE:");
+                Console.WriteLine(ex.StackTrace);
+            }
+            
+            Console.WriteLine();
+            Console.WriteLine("=== KRAJ TESTA ===");
+        }
+    }
+}
